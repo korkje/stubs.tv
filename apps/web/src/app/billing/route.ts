@@ -51,14 +51,14 @@ export async function GET(request: Request) {
   try {
     const polar = getPolarClient();
     const session = await polar.customerSessions.create({
-      externalCustomerId: user.id,
-      returnUrl: `${origin}/app/settings?tab=billing`,
+      external_customer_id: user.id,
+      return_url: `${origin}/app/settings?tab=billing`,
     });
-    return NextResponse.redirect(session.customerPortalUrl, 302);
+    return NextResponse.redirect(session.customer_portal_url, 302);
   } catch {
-    // Deliberately swallowed: SDK errors embed the raw request including
-    // the Authorization header, and the code-based portal is a fine
-    // fallback — never a reason to error the page.
+    // Deliberately swallowed: SDK errors don't go to the logs whole (see
+    // the checkout route), and the code-based portal is a fine fallback —
+    // never a reason to error the page.
     return NextResponse.redirect(POLAR_PORTAL_URL, 302);
   }
 }

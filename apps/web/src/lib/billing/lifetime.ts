@@ -1,4 +1,4 @@
-import type { Polar } from "@polar-sh/sdk";
+import type { Polar } from "./polar-sdk";
 
 /** The parts of a Polar order that decide whether it grants the lifetime pass. */
 interface OrderLike {
@@ -32,14 +32,13 @@ export async function ownsLifetimePass(
   customerId: string
 ): Promise<boolean> {
   try {
-    const pages = await polar.orders.list({ customerId, limit: 100 });
-    for await (const page of pages) {
-      if (page.result.items.some(grantsLifetime)) return true;
+    const orders = polar.orders.iterList({ customer_id: customerId, limit: 100 });
+    for await (const order of orders) {
+      if (grantsLifetime(order)) return true;
     }
     return false;
   } catch (error) {
-    // Never rethrow SDK errors: they embed the raw request, Authorization
-    // header included (same rule as the checkout route).
+    // Never rethrow SDK errors whole (same rule as the checkout route).
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Polar order lookup failed: ${message}`);
   }
