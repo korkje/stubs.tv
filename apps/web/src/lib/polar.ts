@@ -1,7 +1,6 @@
 import "server-only";
 
-import { Polar } from "@polar-sh/sdk";
-import { versionedHttpClient } from "@/lib/billing/api-version";
+import { createPolar, type Polar } from "@/lib/billing/polar-sdk";
 
 let client: Polar | undefined;
 
@@ -11,8 +10,12 @@ let client: Polar | undefined;
  * The organization access token already scopes every call to the stubs-tv
  * organization. POLAR_SERVER selects sandbox or production so environments
  * switch with configuration alone — never hardcode the server here. The
- * API version is the opposite: pinned in code (lib/billing/api-version.ts),
- * because the SDK's models only match one.
+ * API version is the opposite: pinned in code (lib/billing/polar-sdk.ts),
+ * because the code is typed against one.
+ *
+ * The SDK gives up on a request after 5 seconds unless told otherwise.
+ * The longer timeout keeps a slow answer from Polar from failing a
+ * purchase or an account deletion that would have gone through.
  */
 export function getPolarClient(): Polar {
   if (client) return client;
@@ -26,10 +29,6 @@ export function getPolarClient(): Polar {
     );
   }
 
-  client = new Polar({
-    accessToken,
-    server,
-    httpClient: versionedHttpClient(),
-  });
+  client = createPolar({ accessToken, environment: server, timeout: 15 });
   return client;
 }

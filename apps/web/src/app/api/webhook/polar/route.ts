@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  validateEvent,
-  WebhookVerificationError,
-} from "@polar-sh/sdk/webhooks";
+import { webhooks } from "@/lib/billing/polar-sdk";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getPolarClient } from "@/lib/polar";
 import { grantsLifetime, ownsLifetimePass } from "@/lib/billing/lifetime";
@@ -14,6 +11,12 @@ type Service = ReturnType<typeof createServiceClient>;
  * enters the app (ADR-0013). Unauthenticated by design: the Standard
  * Webhooks signature check against POLAR_WEBHOOK_SECRET is what proves the
  * request came from Polar, so nothing may run before validateEvent.
+ *
+ * validateEvent checks the signature and that the event type is one the
+ * SDK knows. It does not check the payload's shape: the fields below are
+ * read as the pinned API version types them (lib/billing/polar-sdk.ts),
+ * which holds as long as the endpoint's own api_version on Polar's side
+ * is the same one.
  *
  * Handlers throw on database errors (project convention), which returns a
  * 500 and makes Polar retry the delivery — billing sync must not fail
@@ -29,9 +32,9 @@ export async function POST(request: Request) {
 
   const body = await request.text();
 
-  let event: ReturnType<typeof validateEvent>;
+  let event: Awaited<ReturnType<typeof webhooks.validateEvent>>;
   try {
-    event = validateEvent(
+    event = await webhooks.validateEvent(
       body,
       {
         "webhook-id": request.headers.get("webhook-id") ?? "",
@@ -41,7 +44,7 @@ export async function POST(request: Request) {
       secret
     );
   } catch (error) {
-    if (error instanceof WebhookVerificationError) {
+    if (error instanceof webhooks.PolarWebhookVerificationError) {
       return NextResponse.json({ received: false }, { status: 403 });
     }
     throw error;
@@ -57,13 +60,13 @@ export async function POST(request: Request) {
 
       // No external id means the checkout was created without a logged-in
       // app user (e.g. a bare dashboard checkout link) — nothing to grant.
-      const userId = order.customer.externalId;
+      const userId = order.customer.external_id;
       if (!userId) break;
 
       const supabase = createServiceClient();
       const { error: billingError } = await supabase.from("billing").upsert({
         user_id: userId,
-        polar_customer_id: order.customerId,
+        polar_customer_id: order.customer_id,
         lifetime: true,
         updated_at: new Date().toISOString(),
       });
@@ -84,12 +87,12 @@ export async function POST(request: Request) {
     case "customer.state_changed": {
       // Fires on every subscription lifecycle change and carries the full
       // current state, so this handler is idempotent: recompute rather than
-      // increment. activeSubscriptions only ever holds active/trialing.
+      // increment. active_subscriptions only ever holds active/trialing.
       const state = event.data;
-      const userId = state.externalId;
+      const userId = state.external_id;
       if (!userId) break;
 
-      const sub = state.activeSubscriptions[0];
+      const sub = state.active_subscriptions[0];
 
       const supabase = createServiceClient();
       const { data: billing, error: billingError } = await supabase
@@ -97,8 +100,8 @@ export async function POST(request: Request) {
         .upsert({
           user_id: userId,
           polar_customer_id: state.id,
-          subscription_status: sub ? String(sub.status) : null,
-          current_period_end: sub ? sub.currentPeriodEnd.toISOString() : null,
+          subscription_status: sub ? sub.status : null,
+          current_period_end: sub ? sub.current_period_end : null,
           updated_at: new Date().toISOString(),
         })
         .select("lifetime")
@@ -125,7 +128,7 @@ export async function POST(request: Request) {
       // per order, so it is the only thing taken back per order.
       const order = event.data;
       if (order.product?.metadata.lifetime !== true) break;
-      const userId = order.customer.externalId;
+      const userId = order.customer.external_id;
       if (!userId) break;
 
       // Recompute rather than revoke: a partial refund keeps the pass, and so
@@ -133,7 +136,7 @@ export async function POST(request: Request) {
       // state settles the first; Polar's current orders settle the second.
       const lifetime =
         grantsLifetime(order) ||
-        (await ownsLifetimePass(getPolarClient(), order.customerId));
+        (await ownsLifetimePass(getPolarClient(), order.customer_id));
 
       const supabase = createServiceClient();
       const { data: billing, error: billingError } = await supabase

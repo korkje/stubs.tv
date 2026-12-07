@@ -26,6 +26,8 @@ Use Polar (polar.sh) as merchant of record, integrated with
 
 - `apps/web/src/lib/polar.ts` — one lazily-constructed SDK client;
   `POLAR_SERVER` picks sandbox vs production, never hardcoded.
+- `apps/web/src/lib/billing/polar-sdk.ts` — the one place that names
+  the API version; everything else imports the SDK through it.
 - `GET /checkout?products=<id>` — creates a Polar checkout and redirects
   to the Polar-hosted page. Polar shows its own confirmation, then its
   success URL returns the customer to `/app` (origin-derived, so it works
@@ -55,14 +57,20 @@ downgrades.
 
 The API version is pinned (added 2026-12-07). Polar versions its API by
 date and serves a request that names no version with whichever is
-current, which moves every quarter. `lib/billing/api-version.ts` sends
-`Polar-Version: 2026-10` on every SDK call, so the version changes when
-we change it. The trigger was 2027-01 becoming current in January 2027:
-it drops `product_price_id` from checkout responses, which the installed
-SDK (0.49) requires, so an unpinned `/checkout` would have started
-throwing. The webhook endpoint has its own `api_version`, set on Polar's
-side and recorded in the private setup record; a version change has to
-move both.
+current, which moves every quarter. The 1.x SDK ships one client per
+version, picked by import path: `lib/billing/polar-sdk.ts` re-exports
+`@polar-sh/sdk/2026-10`, which sends `Polar-Version: 2026-10` on every
+call and types every response and webhook payload as that version. The
+version changes when we change that path. The webhook endpoint has its
+own `api_version`, set on Polar's side and recorded in the private setup
+record; a version change has to move both.
+
+The trigger was 2027-01 becoming current in January 2027: it drops
+`product_price_id` from checkout responses, which the 0.49 SDK then in
+use required, so an unpinned `/checkout` would have started throwing.
+The first fix was a `Polar-Version` header on that SDK; the move to 1.x
+followed the same day, because 0.x is archived and has no models past
+2026-04.
 
 ## Consequences
 
@@ -84,10 +92,17 @@ move both.
   tokens, products, and webhooks; ids in one do not exist in the other.
 - The pin expires. Polar retires a version at the second release after
   it and then answers it with a 404, so 2026-10 is due to go when
-  2027-04 ships (around April 2027). `@polar-sh/sdk` 0.x is archived
-  and has no models for anything newer; the 1.x SDK is a rewrite
-  (versioned imports such as `@polar-sh/sdk/2026-10`, snake_case fields,
-  an async `validateEvent`, new error classes). Moving to it touches
-  every file that talks to Polar and has to land before 2026-10 retires.
+  2027-04 ships (around April 2027). Before then: read Polar's changelog
+  for 2027-01, change the import path in `lib/billing/polar-sdk.ts`, fix
+  what the types flag, and set the webhook endpoint's `api_version` to
+  match.
+- The 1.x SDK does not validate what Polar sends. Responses and webhook
+  payloads are read as the pinned version types them, and
+  `validateEvent` checks only the signature and that the event type is
+  known. A shape the types don't describe shows up as a runtime error in
+  the handler (a 500, which Polar retries), not as a validation error.
+- The 1.x SDK gives up on a request after 5 seconds by default; the
+  client sets 15, so a slow answer from Polar doesn't fail a purchase.
+  It makes no retries, as before.
 - Fee structure favors annual/lifetime over cheap monthly (50¢ fixed fee
   is ~23% of a $2.95 monthly), which shaped the pricing tiers.

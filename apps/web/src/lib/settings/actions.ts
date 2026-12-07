@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { ResourceNotFound } from "@polar-sh/sdk/models/errors/resourcenotfound.js";
+import { errors as polarErrors } from "@/lib/billing/polar-sdk";
 import { getPolarClient } from "@/lib/polar";
 import { isOAuthProvider } from "@/lib/auth/providers";
 import { createClient } from "@/lib/supabase/server";
@@ -246,13 +246,12 @@ export async function deleteAccount(formData: FormData) {
       billing.subscription_status === "trialing";
 
     try {
-      await getPolarClient().customers.delete({
-        id: billing.polar_customer_id,
+      await getPolarClient().customers.delete(billing.polar_customer_id, {
         anonymize: true,
       });
     } catch (err) {
       // Already gone on Polar's side — nothing left to cancel.
-      if (!(err instanceof ResourceNotFound)) {
+      if (!(err instanceof polarErrors.ResourceNotFound)) {
         // With a live subscription this MUST abort: proceeding would delete
         // the account and keep the charges. Without one (lapsed, lifetime,
         // or Polar not configured — local dev, self-hosted) erasure must

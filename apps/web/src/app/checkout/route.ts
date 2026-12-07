@@ -46,17 +46,17 @@ export async function GET(request: Request) {
   try {
     const base = {
       products,
-      externalCustomerId: user.id,
-      successUrl: `${origin}/app`,
+      external_customer_id: user.id,
+      success_url: `${origin}/app`,
     };
     let checkout;
     try {
       // customerEmail prefills the checkout page — one field fewer for a
       // real customer to type. The mapping never depends on it:
-      // externalCustomerId alone ties webhook events back to the user.
+      // external_customer_id alone ties webhook events back to the user.
       checkout = await polar.checkouts.create({
         ...base,
-        customerEmail: user.email,
+        customer_email: user.email,
       });
     } catch {
       // Polar hard-rejects undeliverable domains at create time, which all
@@ -66,9 +66,10 @@ export async function GET(request: Request) {
     }
     checkoutUrl = checkout.url;
   } catch (error) {
-    // Never rethrow SDK errors: they embed the raw request, Authorization
-    // header included, and anything thrown here gets dumped to the worker's
-    // logs. Keep the message, drop the object.
+    // Never rethrow SDK errors whole: anything thrown here gets dumped to
+    // the worker's logs, and the 0.x SDK's errors carried the raw request,
+    // Authorization header included. 1.x's carry the status and Polar's
+    // answer, but the rule stays. Keep the message, drop the object.
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Polar checkout create failed: ${message}`);
   }

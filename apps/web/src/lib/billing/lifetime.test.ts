@@ -1,6 +1,6 @@
-import type { Polar } from "@polar-sh/sdk";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { grantsLifetime, ownsLifetimePass } from "./lifetime";
+import { createPolar, type Polar } from "./polar-sdk";
 
 type Order = Parameters<typeof grantsLifetime>[0];
 
@@ -13,19 +13,27 @@ const monthly = (status: string): Order => ({
   product: { metadata: {} },
 });
 
-/** A stand-in Polar client that serves the given pages of orders. */
-function polarWith(pages: Order[][], seen: unknown[] = []) {
-  return {
-    orders: {
-      list: async (request: unknown) => {
-        seen.push(request);
-        return (async function* () {
-          for (const items of pages) yield { result: { items } };
-        })();
-      },
-    },
-  } as unknown as Pick<Polar, "orders">;
+/**
+ * The real SDK client, with Polar's API stubbed to serve the given pages
+ * of orders. The paging is the SDK's own, so the stub answers each page
+ * request as the API would; `seen` collects the query of every request.
+ */
+function polarWith(pages: Order[][], seen: Record<string, string>[] = []) {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    seen.push({ path: url.pathname, ...Object.fromEntries(url.searchParams) });
+    const page = Number(url.searchParams.get("page"));
+    return Response.json({
+      items: pages[page - 1] ?? [],
+      pagination: { total_count: pages.flat().length, max_page: pages.length },
+    });
+  });
+  return createPolar({ accessToken: "polar_oat_test", environment: "sandbox" });
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("grantsLifetime", () => {
   it("counts paid and partly refunded lifetime orders", () => {
@@ -47,10 +55,17 @@ describe("grantsLifetime", () => {
 
 describe("ownsLifetimePass", () => {
   it("keeps the pass while a second lifetime order stands", async () => {
-    const seen: unknown[] = [];
+    const seen: Record<string, string>[] = [];
     const polar = polarWith([[lifetime("refunded"), lifetime("paid")]], seen);
     await expect(ownsLifetimePass(polar, "cus_1")).resolves.toBe(true);
-    expect(seen).toEqual([{ customerId: "cus_1", limit: 100 }]);
+    expect(seen).toEqual([
+      expect.objectContaining({
+        path: "/v1/orders/",
+        customer_id: "cus_1",
+        limit: "100",
+        page: "1",
+      }),
+    ]);
   });
 
   it("drops it once every lifetime order is refunded", async () => {
@@ -59,8 +74,20 @@ describe("ownsLifetimePass", () => {
   });
 
   it("looks past the first page", async () => {
-    const polar = polarWith([[monthly("paid")], [lifetime("partially_refunded")]]);
+    const seen: Record<string, string>[] = [];
+    const polar = polarWith(
+      [[monthly("paid")], [lifetime("partially_refunded")]],
+      seen
+    );
     await expect(ownsLifetimePass(polar, "cus_1")).resolves.toBe(true);
+    expect(seen.map((query) => query.page)).toEqual(["1", "2"]);
+  });
+
+  it("stops at the last page", async () => {
+    const seen: Record<string, string>[] = [];
+    const polar = polarWith([[monthly("paid")], [lifetime("refunded")]], seen);
+    await expect(ownsLifetimePass(polar, "cus_1")).resolves.toBe(false);
+    expect(seen).toHaveLength(2);
   });
 
   it("reports a failed lookup without the SDK's error object", async () => {
@@ -69,7 +96,7 @@ describe("ownsLifetimePass", () => {
     });
     const polar = {
       orders: {
-        list: async () => {
+        iterList: async function* () {
           throw failure;
         },
       },
