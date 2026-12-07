@@ -53,6 +53,17 @@ which the handler asks Polar for. That lookup runs in the webhook, not the
 request path, and a partial refund keeps the pass. A refund only ever
 downgrades.
 
+The API version is pinned (added 2026-12-07). Polar versions its API by
+date and serves a request that names no version with whichever is
+current, which moves every quarter. `lib/billing/api-version.ts` sends
+`Polar-Version: 2026-10` on every SDK call, so the version changes when
+we change it. The trigger was 2027-01 becoming current in January 2027:
+it drops `product_price_id` from checkout responses, which the installed
+SDK (0.49) requires, so an unpinned `/checkout` would have started
+throwing. The webhook endpoint has its own `api_version`, set on Polar's
+side and recorded in the private setup record; a version change has to
+move both.
+
 ## Consequences
 
 - Polar owns VAT/MVA compliance, invoicing, and the checkout/portal UX;
@@ -71,5 +82,12 @@ downgrades.
   there, moved out before this repo went public.
 - Production and sandbox are separate Polar environments with separate
   tokens, products, and webhooks; ids in one do not exist in the other.
+- The pin expires. Polar retires a version at the second release after
+  it and then answers it with a 404, so 2026-10 is due to go when
+  2027-04 ships (around April 2027). `@polar-sh/sdk` 0.x is archived
+  and has no models for anything newer; the 1.x SDK is a rewrite
+  (versioned imports such as `@polar-sh/sdk/2026-10`, snake_case fields,
+  an async `validateEvent`, new error classes). Moving to it touches
+  every file that talks to Polar and has to land before 2026-10 retires.
 - Fee structure favors annual/lifetime over cheap monthly (50¢ fixed fee
   is ~23% of a $2.95 monthly), which shaped the pricing tiers.
