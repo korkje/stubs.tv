@@ -42,6 +42,56 @@ body {
 }
 
 /*
+ * The search field in the top bar (NavBar). It lies over the whole row and is
+ * clipped down to where its button is, so opening it is one transition: the
+ * clip grows until the field is the bar. `visibility` waits for the clip on
+ * the way out, and keeps the closed field out of sight of everything.
+ */
+.nav-search {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  /* Opaque: the field itself is translucent, and wipes over the links. */
+  background: var(--color-background);
+  visibility: hidden;
+  opacity: 0;
+  clip-path: inset(0 var(--space-7) 0 calc(100% - var(--space-9)) round var(--space-5));
+  transition:
+    clip-path 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.12s ease-out 0.16s,
+    visibility 0s 0.28s;
+}
+
+.nav-search[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  /* Outside the box by the width of the focus ring, or it would be cut. */
+  clip-path: inset(-4px round var(--radius-3));
+  transition:
+    clip-path 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.1s ease-out,
+    visibility 0s;
+}
+
+.nav-content {
+  transition: opacity 0.18s ease-out 0.1s;
+}
+
+.nav-content[inert] {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-search,
+  .nav-search[data-open="true"] {
+    clip-path: none;
+    transition: opacity 0.15s;
+  }
+}
+
+/*
  * Keep the scrollbar's width reserved whether or not the page needs one. The
  * feed is always tall — two pages of rows, and it opens scrolled — while the
  * loading state and the shorter pages fit the viewport, so navigating between
