@@ -73,8 +73,9 @@ export default function PrivacyPage() {
           way to something, like importing, a second one remembers where for
           up to a day. Both are strictly necessary, nothing to consent to, so
           there is no cookie banner.
-          Your browser also keeps your theme and your last few searches. Those
-          stay on your device, and signing out clears the searches.
+          Your browser also keeps your theme and the last few titles you
+          found through search. Those stay on your device, and signing out
+          clears the titles.
         </Text>
 
         <Heading size="4">Your rights</Heading>

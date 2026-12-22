@@ -104,7 +104,7 @@ async function Titles({
             title.kind === "movie" ? "movie" : "series",
             title.title_id
           )}
-          className="stats-title"
+          className="title-row"
         >
           <Poster url={title.poster_url} alt="" width={36} />
           <Flex direction="column" flexGrow="1" minWidth="0">

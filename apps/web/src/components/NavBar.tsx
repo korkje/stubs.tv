@@ -8,7 +8,6 @@ import { Cross2Icon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { restartPage } from "@/components/PageSlot";
 import { SearchLayer } from "@/components/search/SearchLayer";
 import { useSearch } from "@/components/search/useSearch";
-import { rememberSearch } from "@/lib/recent-searches";
 
 /** Present in the URL while search is open, holding the query. */
 const PARAM = "search";
@@ -25,7 +24,8 @@ function searchUrl(query: string | null): string {
  * The row inside the app's fixed header: logo and links, the search button,
  * the account menu. Search takes the screen over from here: the field grows
  * out of its button until it is the whole bar, and the bar grows downwards,
- * first to the recent searches and then to a screen of results. Closing it leaves you exactly where you were.
+ * first to the recent titles and then to a screen of results. Closing it
+ * leaves you exactly where you were.
  *
  * Being open is a history entry, so the phone's back gesture closes it, and
  * going back from a title opened here returns to the results. Those entries
@@ -160,10 +160,6 @@ export function NavBar({
       inputRef.current?.focus();
   }, [wantsFocus]);
 
-  const remember = () => {
-    if (state?.hits.length) rememberSearch(state.query);
-  };
-
   return (
     <div
       ref={barRef}
@@ -209,7 +205,6 @@ export function NavBar({
           onSubmit={(event) => {
             event.preventDefault();
             setUrgent(true);
-            remember();
             // Puts the phone's keyboard away, off the results.
             inputRef.current?.blur();
           }}
@@ -254,12 +249,6 @@ export function NavBar({
         open={open}
         state={state}
         pending={pending}
-        onPick={(picked) => {
-          setDraft(picked);
-          setUrgent(true);
-          inputRef.current?.blur();
-        }}
-        onUse={remember}
         onChange={() => {
           changedOn.current = pathname;
         }}

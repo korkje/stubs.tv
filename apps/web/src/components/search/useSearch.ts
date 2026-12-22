@@ -20,7 +20,7 @@ const NOTHING: SearchState = { query: "", hits: [], failed: null };
 /**
  * Searches as the query settles. The previous answer stays until the next one
  * is in, and an outdated request is dropped, so answers never arrive out of
- * order. `urgent` skips the pause, for Enter and for picking a recent search.
+ * order. `urgent` skips the pause, for Enter and for a query from the URL.
  */
 export function useSearch(query: string, active: boolean, urgent: boolean) {
   const [state, setState] = useState(NOTHING);
