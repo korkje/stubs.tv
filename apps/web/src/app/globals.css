@@ -198,6 +198,33 @@ body:has([data-pending]) footer {
   overflow: hidden;
 }
 
+/* Hairlines between settings topics, across the form that groups some. */
+.settings-section + .settings-section,
+form + .settings-section {
+  border-top: 1px solid var(--gray-a5);
+}
+
+/* The browser's file input, with its button dressed as a soft Button. */
+.file-field input {
+  max-width: 100%;
+  font: inherit;
+  font-size: var(--font-size-2);
+  color: var(--gray-11);
+}
+
+.file-field input::file-selector-button {
+  height: var(--space-6);
+  margin-right: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-3);
+  background: var(--accent-a3);
+  color: var(--accent-a11);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 /*
  * Theme toggle icons are swapped in CSS rather than JavaScript so the right
  * one is painted immediately — next-themes sets the class before first paint,

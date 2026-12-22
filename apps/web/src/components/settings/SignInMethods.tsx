@@ -2,9 +2,7 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Flex,
-  Heading,
   Text,
 } from "@radix-ui/themes";
 import type { UserIdentity } from "@supabase/supabase-js";
@@ -18,6 +16,7 @@ import {
   unlinkEmailLogin,
   unlinkProvider,
 } from "@/lib/settings/actions";
+import { SettingsSection } from "./SettingsSection";
 
 /**
  * Settings → Account → "Sign-in methods": one row per way into the account,
@@ -66,22 +65,22 @@ export function SignInMethods({
   ];
 
   return (
-    <Card>
-      <Flex direction="column" gap="3" p="2">
-        <Flex direction="column" gap="1">
-          <Heading as="h2" size="3">
-            Sign-in methods
-          </Heading>
-          {/* Named before any Connect: a provider linked here joins this
-              account for good, so it has to be the one you meant
-              (ADR-0023). */}
-          {email && (
-            <Text size="2" color="gray">
-              Signed in as <Text weight="medium">{email}</Text>
+    <SettingsSection
+      title="Sign-in methods"
+      // Named before any Connect: a provider linked here joins this account
+      // for good, so it has to be the one you meant (ADR-0023).
+      description={
+        email && (
+          <>
+            Signed in as{" "}
+            <Text weight="medium" style={{ overflowWrap: "anywhere" }}>
+              {email}
             </Text>
-          )}
-        </Flex>
-
+          </>
+        )
+      }
+    >
+      <Flex direction="column" gap="4">
         {linked && (
           <Callout.Root color="green">
             <Callout.Text>Connected.</Callout.Text>
@@ -105,79 +104,94 @@ export function SignInMethods({
           </Callout.Root>
         )}
 
-        <Flex direction="column" gap="3">
-          <Flex align="center" justify="between" gap="3">
-            <Flex direction="column">
-              <Text size="2">Email &amp; password</Text>
-              {hasPassword && (
-                <Text size="1" color="gray">
-                  {email}
-                </Text>
-              )}
-            </Flex>
-            {hasPassword ? (
-              <Flex gap="2">
-                <form action={sendPasswordEmail}>
-                  <Button type="submit" size="1" variant="soft">
-                    Change password
-                  </Button>
-                </form>
-                {canDisconnect && (
-                  <form action={unlinkEmailLogin}>
-                    <Button type="submit" size="1" variant="soft" color="red">
-                      Disconnect
-                    </Button>
-                  </form>
-                )}
-              </Flex>
-            ) : (
-              <form action={sendPasswordEmail}>
-                <Button type="submit" size="1" variant="soft">
-                  Set up
+        <Method name="Email & password" detail={hasPassword ? email : null}>
+          <form action={sendPasswordEmail}>
+            <Button type="submit" variant="soft">
+              {hasPassword ? "Change password" : "Set up"}
+            </Button>
+          </form>
+          {hasPassword && canDisconnect && (
+            <form action={unlinkEmailLogin}>
+              <DisconnectButton />
+            </form>
+          )}
+        </Method>
+
+        {providers.map((provider) => (
+          <Method
+            key={provider}
+            name={OAUTH_PROVIDER_LABELS[provider]}
+            detail={
+              connected.has(provider)
+                ? (identityEmail(provider) ?? "Connected")
+                : null
+            }
+          >
+            {!connected.has(provider) ? (
+              <form action={linkProvider}>
+                <input type="hidden" name="provider" value={provider} />
+                <Button type="submit" variant="soft">
+                  Connect
                 </Button>
               </form>
+            ) : canDisconnect ? (
+              <form action={unlinkProvider}>
+                <input type="hidden" name="provider" value={provider} />
+                <DisconnectButton />
+              </form>
+            ) : (
+              <Badge color="green">Connected</Badge>
             )}
-          </Flex>
+          </Method>
+        ))}
 
-          {providers.map((provider) => (
-            <Flex key={provider} align="center" justify="between" gap="3">
-              <Flex direction="column">
-                <Text size="2">{OAUTH_PROVIDER_LABELS[provider]}</Text>
-                {connected.has(provider) && (
-                  <Text size="1" color="gray">
-                    {identityEmail(provider) ?? "Connected"}
-                  </Text>
-                )}
-              </Flex>
-              {connected.has(provider) ? (
-                canDisconnect ? (
-                  <form action={unlinkProvider}>
-                    <input type="hidden" name="provider" value={provider} />
-                    <Button type="submit" size="1" variant="soft" color="red">
-                      Disconnect
-                    </Button>
-                  </form>
-                ) : (
-                  <Badge color="green">Connected</Badge>
-                )
-              ) : (
-                <form action={linkProvider}>
-                  <input type="hidden" name="provider" value={provider} />
-                  <Button type="submit" size="1" variant="soft">
-                    Connect
-                  </Button>
-                </form>
-              )}
-            </Flex>
-          ))}
-        </Flex>
-
-        <Text size="1" color="gray">
+        <Text as="p" size="1" color="gray">
           Setting or changing the password happens through a link emailed to{" "}
           {email}. Connecting adds another way into this same account —
           including a Google or Apple account with a different email address.
         </Text>
       </Flex>
-    </Card>
+    </SettingsSection>
+  );
+}
+
+/**
+ * One way in. The name's basis is what makes a row with two buttons break
+ * onto a second line on a phone instead of squeezing either side.
+ */
+function Method({
+  name,
+  detail,
+  children,
+}: {
+  name: string;
+  detail: string | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <Flex align="center" justify="between" wrap="wrap" gapX="3" gapY="2">
+      <Flex direction="column" flexGrow="1" flexBasis="200px" minWidth="0">
+        <Text size="2" weight="medium">
+          {name}
+        </Text>
+        {detail && (
+          <Text size="1" color="gray" style={{ overflowWrap: "anywhere" }}>
+            {detail}
+          </Text>
+        )}
+      </Flex>
+      <Flex gap="2" flexShrink="0">
+        {children}
+      </Flex>
+    </Flex>
+  );
+}
+
+/** Gray, not red: it is undone by connecting again. */
+function DisconnectButton() {
+  return (
+    <Button type="submit" variant="soft" color="gray">
+      Disconnect
+    </Button>
   );
 }

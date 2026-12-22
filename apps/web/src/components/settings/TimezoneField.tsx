@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Flex, Link, Select, Text } from "@radix-ui/themes";
+import { Flex, Link, Select } from "@radix-ui/themes";
 
 /**
  * A curated list beats the full IANA registry (400+ rows): one recognisable
@@ -104,7 +104,7 @@ export function TimezoneField({ initial }: { initial: string }) {
               background: "none",
               border: 0,
               padding: 0,
-              font: "inherit",
+              fontFamily: "inherit",
               cursor: "pointer",
             }}
           >
@@ -112,9 +112,6 @@ export function TimezoneField({ initial }: { initial: string }) {
           </button>
         </Link>
       )}
-      <Text size="1" color="gray">
-        Decides where “Today” falls on the home feed.
-      </Text>
     </Flex>
   );
 }
