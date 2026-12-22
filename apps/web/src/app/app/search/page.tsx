@@ -10,7 +10,6 @@ import {
 import { Suspense } from "react";
 import { DelayedSpinner } from "@/components/DelayedSpinner";
 import { FadeIn } from "@/components/FadeIn";
-import { SearchForm } from "@/components/SearchForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMetadataProvider } from "@/lib/metadata/provider";
 import { resolveSearchResults, searchScores, titlePath } from "@/lib/metadata/ingest";
@@ -31,18 +30,16 @@ export default async function SearchPage({
     <Container size="3" px="4">
       <FadeIn>
       <Flex direction="column" gap="5">
-        {/* No visible heading: it would only repeat the nav item above it,
-            and the field makes the purpose obvious. */}
+        {/* No visible heading, and no field either: the top bar is open and
+            holds the query on this page (NavBar). */}
         <VisuallyHidden>
           <Heading as="h1">Search</Heading>
         </VisuallyHidden>
 
-        <SearchForm defaultValue={query} />
-
         {query ? (
           /* Deliberately NOT keyed on the query: a stable boundary keeps the
              current results on screen while the next ones render — the
-             search button's spinner is the one pending indicator — and the
+             spinner in the search bar is the one pending indicator — and the
              fallback only appears when the page streams in on first load. */
           <Suspense fallback={<DelayedSpinner />}>
             <Results query={query} />

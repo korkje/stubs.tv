@@ -11,18 +11,13 @@ const LINKS = [
     label: "Library",
     isActive: (path: string) => path.startsWith("/app/library"),
   },
-  {
-    href: "/app/search",
-    label: "Search",
-    isActive: (path: string) => path.startsWith("/app/search"),
-  },
 ];
 
 /**
  * The header nav. The section you are on keeps the same underline the links
  * already show on hover — one visual, two meanings: "you can go here" and
  * "you are here". Detail pages light up nothing: they are reached from
- * anywhere.
+ * anywhere. Search is not a section but a button in the bar (NavBar).
  */
 export function NavLinks() {
   const pathname = usePathname();
