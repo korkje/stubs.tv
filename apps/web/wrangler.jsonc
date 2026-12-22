@@ -4,6 +4,10 @@
   "main": "custom-worker.ts",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Wrangler's bundler otherwise wraps functions in a __name() helper. The
+  // script next-themes puts in the page is a function turned into text, so it
+  // called a helper browsers don't have, and dark mode came on late.
+  "keep_names": false,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
