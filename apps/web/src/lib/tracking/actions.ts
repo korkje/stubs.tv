@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { mayCallProvider } from "@/lib/account-limits";
 import { requireWriteAccess } from "@/lib/plan";
 import { ensureMovieIngested, ensureSeriesIngested } from "@/lib/metadata/ingest";
 
@@ -53,7 +54,8 @@ export async function markSeen(
 
   // Episodes only exist as rows once their series was ingested, so reaching
   // one means the work is already done.
-  if (entityType === "movie") await ensureMovieIngested(entityId);
+  if (entityType === "movie")
+    await ensureMovieIngested(entityId, () => mayCallProvider("title", userId));
 
   if (revalidate) revalidatePath(revalidate);
 }
@@ -184,7 +186,9 @@ export async function setFollowing(
       { onConflict: "user_id,entity_type,entity_id", ignoreDuplicates: true }
     );
     fail("follow", error);
-    await ensureSeriesIngested(seriesId);
+    await ensureSeriesIngested(seriesId, () =>
+      mayCallProvider("title", userId)
+    );
   } else {
     const { error } = await supabase
       .from("follows")

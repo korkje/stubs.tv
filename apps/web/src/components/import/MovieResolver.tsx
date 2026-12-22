@@ -48,7 +48,9 @@ export function MovieResolver({ movies }: { movies: UnmatchedMovie[] }) {
     setCandidates([]);
     startTransition(async () => {
       try {
-        setCandidates(await searchMovieCandidates(movie.id));
+        const found = await searchMovieCandidates(movie.id);
+        if (found) setCandidates(found);
+        else setError("That was a lot of searches. Wait a minute, then try again.");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Search failed.");
       }

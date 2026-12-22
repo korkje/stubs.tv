@@ -49,6 +49,13 @@
       "name": "AUTH_REFRESHES",
       "namespace_id": "26002",
       "simple": { "limit": 30, "period": 60 }
+    },
+    // How often one account may make us call TheTVDB (ADR-0028,
+    // lib/account-limits.ts): one counter for searches, one for titles.
+    {
+      "name": "PROVIDER_CALLS",
+      "namespace_id": "28001",
+      "simple": { "limit": 40, "period": 60 }
     }
   ],
   // Scheduled work (dispatched by cron expression in custom-worker.ts):

@@ -45,3 +45,4 @@ Template:
 | [0025](0025-signup-password-set-by-mailbox.md) | Sign-up sets the password through the mailbox |
 | [0026](0026-auth-calls-limited-per-visitor.md) | Auth calls are limited per visitor, in the Worker |
 | [0027](0027-no-card-trial.md) | New accounts get a 30-day trial without a card |
+| [0028](0028-limits-per-account.md) | Provider calls and imports are limited per account |

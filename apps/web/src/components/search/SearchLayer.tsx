@@ -91,7 +91,9 @@ export function SearchLayer({
               <RecentSearches onPick={onPick} />
             ) : state.failed ? (
               <Text as="p" color="gray">
-                Could not reach the metadata service. Try again in a moment.
+                {state.failed === "limited"
+                  ? "That was a lot of searches. Wait a minute, then try again."
+                  : "Could not reach the metadata service. Try again in a moment."}
               </Text>
             ) : state.hits.length === 0 ? (
               <Text as="p" color="gray">

@@ -87,6 +87,9 @@ may know that (see ADR-0004):
 - **Lazy ingestion**: when a user searches or opens a title we don't have (or
   have stale), fetch from TVDB and upsert into Postgres.
 - TVDB rate limits and auth-token refresh are handled inside the provider.
+- What a person sets off passes their account's own limit first
+  (`lib/account-limits.ts`, ADR-0028); the hourly refresh and the import
+  worker don't.
 
 Adding TMDB later = implementing the same interface + adding rows to
 `external_ids`. No schema migration of user data.

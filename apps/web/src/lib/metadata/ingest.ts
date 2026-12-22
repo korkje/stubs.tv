@@ -151,8 +151,16 @@ export async function searchScores(
  * Safe to call on every page view: it no-ops when the cache is warm. (The
  * /updates sync needs no bypass here: it nulls fetched_at, which this
  * function already treats as stale.)
+ *
+ * `mayFetch` is asked right before the provider is, and a no leaves the row as
+ * it is: whatever a person sets off passes the account's own limit there
+ * (lib/account-limits.ts). What isn't fetched is on a later visit, or by the
+ * hourly refresh once followed.
  */
-export async function ensureSeriesIngested(seriesId: number): Promise<void> {
+export async function ensureSeriesIngested(
+  seriesId: number,
+  mayFetch?: () => Promise<boolean>
+): Promise<void> {
   const supabase = createServiceClient();
 
   const { data: existing, error: readError } = await supabase
@@ -166,6 +174,7 @@ export async function ensureSeriesIngested(seriesId: number): Promise<void> {
 
   const providerId = await providerIdFor("series", seriesId);
   if (!providerId) return;
+  if (mayFetch && !(await mayFetch())) return;
 
   const provider = getMetadataProvider();
   const [detail, episodes] = await Promise.all([
@@ -303,7 +312,10 @@ export async function ensureSeriesIngested(seriesId: number): Promise<void> {
 
 /** Ensures a movie is present and reasonably fresh. See ensureSeriesIngested
  *  for the vanished-record semantics, which are identical. */
-export async function ensureMovieIngested(movieId: number): Promise<void> {
+export async function ensureMovieIngested(
+  movieId: number,
+  mayFetch?: () => Promise<boolean>
+): Promise<void> {
   const supabase = createServiceClient();
 
   const { data: existing, error: readError } = await supabase
@@ -317,6 +329,7 @@ export async function ensureMovieIngested(movieId: number): Promise<void> {
 
   const providerId = await providerIdFor("movie", movieId);
   if (!providerId) return;
+  if (mayFetch && !(await mayFetch())) return;
 
   const detail = await getMetadataProvider().getMovie(providerId);
   if (!detail) {

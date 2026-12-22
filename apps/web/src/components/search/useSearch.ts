@@ -11,10 +11,11 @@ export interface SearchState {
   /** What `hits` answers. Empty before the first answer. */
   query: string;
   hits: SearchHit[];
-  failed: boolean;
+  /** "limited" when the account has searched too much in a minute. */
+  failed: "limited" | "unreachable" | null;
 }
 
-const NOTHING: SearchState = { query: "", hits: [], failed: false };
+const NOTHING: SearchState = { query: "", hits: [], failed: null };
 
 /**
  * Searches as the query settles. The previous answer stays until the next one
@@ -41,12 +42,14 @@ export function useSearch(query: string, active: boolean, urgent: boolean) {
           );
           // Signed out in the meantime: the middleware answers with /login.
           if (response.redirected) return window.location.reload();
+          if (response.status === 429)
+            return setState({ query, hits: [], failed: "limited" });
           if (!response.ok)
             throw new Error(`Search answered ${response.status}`);
-          setState({ query, hits: await response.json(), failed: false });
+          setState({ query, hits: await response.json(), failed: null });
         } catch {
           if (!abort.signal.aborted)
-            setState({ query, hits: [], failed: true });
+            setState({ query, hits: [], failed: "unreachable" });
         }
       },
       urgent ? 0 : DEBOUNCE_MS

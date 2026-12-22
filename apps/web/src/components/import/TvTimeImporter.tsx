@@ -78,7 +78,8 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
     if (!result) return;
     startCommit(async () => {
       try {
-        await commitImport(result.payload, result.report);
+        const started = await commitImport(result.payload, result.report);
+        if ("refused" in started) return setError(started.refused);
         // The server page takes over: progress, then the reconciliation.
         router.refresh();
       } catch (err) {

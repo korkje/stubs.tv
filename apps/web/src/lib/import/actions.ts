@@ -15,24 +15,30 @@ import type {
   ImportedWatch,
   ParseReport,
 } from "@stubs/tvtime-import";
+import type { Json } from "@stubs/db";
 import { getMetadataProvider } from "@/lib/metadata/provider";
 import { ensureMovieIngested } from "@/lib/metadata/ingest";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { mayCallProvider } from "@/lib/account-limits";
 import { requireWriteAccess } from "@/lib/plan";
 import { kickImportWorker } from "./kick";
+import {
+  DAY_MS,
+  distinctShows,
+  MAX_MOVIES,
+  MAX_PER_DAY,
+  MAX_SHOWS,
+  MAX_WATCHES,
+  preparingCutoff,
+  shownStatus,
+} from "./limits";
 import type { ImportCounts, ImportStatus, MovieCandidate } from "./types";
 
 function fail(context: string, error: { message: string } | null): void {
   if (error) throw new Error(`Could not ${context}: ${error.message}`);
 }
 
-// Abuse bounds, not product limits: the biggest real TV Time libraries seen
-// in prior importers are far below these. Oversized payloads are rejected,
-// never truncated — silent truncation would masquerade as a clean import.
-const MAX_SHOWS = 5_000;
-const MAX_WATCHES = 150_000;
-const MAX_MOVIES = 10_000;
 /** PostgREST insert batches; also the unit of progress during commit. */
 const CHUNK = 1_000;
 
@@ -78,6 +84,9 @@ function validatePayload(payload: ImportPayload): {
     throw new Error(`Import too large: over ${MAX_WATCHES} episodes`);
   if (!Array.isArray(movies) || movies.length > MAX_MOVIES)
     throw new Error(`Import too large: over ${MAX_MOVIES} films`);
+  // Every show becomes a row in the shared catalogue, listed or not.
+  if (distinctShows(shows, watches) > MAX_SHOWS)
+    throw new Error(`Import too large: over ${MAX_SHOWS} shows`);
 
   for (const s of shows) {
     if (!isInt(s.tvdb) || s.tvdb <= 0) throw new Error("Invalid show id");
@@ -118,21 +127,63 @@ export interface CommitResult {
   counts: ImportCounts;
 }
 
+/** Said in a result, not thrown: production strips an action's errors. */
+export interface ImportRefused {
+  refused: string;
+}
+
+/**
+ * Takes the account's one import slot, or says why it can't (ADR-0028). The
+ * unique index on open jobs is what settles two attempts at once.
+ */
+async function reserveImport(
+  service: ReturnType<typeof createServiceClient>,
+  userId: string,
+  job: { source: string; counts: Json; reported: Json; report: Json }
+): Promise<{ jobId: number } | ImportRefused> {
+  const { error: expireError } = await service
+    .from("import_jobs")
+    .update({ status: "failed", finished_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("status", "preparing")
+    .lt("created_at", preparingCutoff());
+  fail("clear an abandoned import", expireError);
+
+  const { count, error: countError } = await service
+    .from("import_jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gt("created_at", new Date(Date.now() - DAY_MS).toISOString());
+  fail("count the recent imports", countError);
+  if ((count ?? 0) >= MAX_PER_DAY) {
+    return {
+      refused: `You can start ${MAX_PER_DAY} imports a day, and you have. Try again tomorrow.`,
+    };
+  }
+
+  const { data, error } = await service
+    .from("import_jobs")
+    .insert({ user_id: userId, status: "preparing", ...job })
+    .select("id")
+    .single();
+  if (error?.code === "23505") {
+    return {
+      refused:
+        "An import is already in progress — let it finish before starting another.",
+    };
+  }
+  fail("create the import job", error);
+  return { jobId: data!.id };
+}
+
 export async function commitImport(
   rawPayload: ImportPayload,
   report: ParseReport
-): Promise<CommitResult> {
+): Promise<CommitResult | ImportRefused> {
   const { supabase, userId } = await requireWriteAccess();
   const payload = validatePayload(rawPayload);
+  const service = createServiceClient();
 
-  // Resolve every TVDB id to an internal id in one RPC — the same batch
-  // call search uses. It creates stub rows as needed, so from here on the
-  // import speaks internal ids only (AGENTS.md rule 6). The service client
-  // is required (the RPC is service-role-only) and sanctioned: this is
-  // ingestion's front door. It also writes the queue below — the job and
-  // its intents — which users may read but never write (ADR-0022), so the
-  // worker only ever sees what this action validated. Follows and ratings
-  // are the user's own rows and go through the authenticated client.
   const shows = new Map(payload.shows.map((s) => [s.tvdb, s]));
   for (const w of payload.watches) {
     if (!shows.has(w.tvdb)) {
@@ -145,37 +196,6 @@ export async function commitImport(
       });
     }
   }
-  const service = createServiceClient();
-  const entities = [
-    ...[...shows.values()].map((s) => ({
-      entity_type: "series",
-      provider_id: String(s.tvdb),
-      name: s.name || `TVDB series ${s.tvdb}`,
-    })),
-    // Liberator exports carry movie TVDB ids; those films skip the
-    // title-match dance entirely.
-    ...payload.movies
-      .filter((m) => m.tvdb !== null && !m.watchlisted)
-      .map((m) => ({
-        entity_type: "movie",
-        provider_id: String(m.tvdb),
-        name: m.name,
-      })),
-  ];
-  const resolved = new Map<string, number>();
-  for (let i = 0; i < entities.length; i += CHUNK) {
-    const { data, error } = await service.rpc("resolve_entities", {
-      p_provider: "tvdb",
-      p_entities: entities.slice(i, i + CHUNK),
-    });
-    fail("resolve the import's titles", error);
-    for (const [key, id] of Object.entries(
-      (data ?? {}) as Record<string, number>
-    )) {
-      resolved.set(key, id);
-    }
-  }
-  const seriesId = (tvdb: number) => resolved.get(`series:${tvdb}`);
 
   const watchedMovies = payload.movies.filter((m) => !m.watchlisted);
   const distinctSeries = new Set(payload.watches.map((w) => w.tvdb));
@@ -193,118 +213,163 @@ export async function commitImport(
     seriesDone: 0,
   };
 
-  // The job row. The partial unique index enforces one open import per
-  // account; surface that as a sentence, not a Postgres error.
-  const { data: job, error: jobError } = await service
-    .from("import_jobs")
-    .insert({
+  // Before anything else is written: from here the account's limits hold.
+  const reserved = await reserveImport(service, userId, {
+    source: payload.source,
+    counts: { ...counts },
+    reported: payload.reported,
+    report: JSON.parse(JSON.stringify(report)),
+  });
+  if ("refused" in reserved) return reserved;
+  const { jobId } = reserved;
+
+  try {
+    // Resolve every TVDB id to an internal id in one RPC — the same batch
+    // call search uses. It creates stub rows as needed, so from here on the
+    // import speaks internal ids only (AGENTS.md rule 6). The service client
+    // is required (the RPC is service-role-only) and sanctioned: this is
+    // ingestion's front door. It also writes the queue below — the job and
+    // its intents — which users may read but never write (ADR-0022), so the
+    // worker only ever sees what this action validated. Follows and ratings
+    // are the user's own rows and go through the authenticated client.
+    const entities = [
+      ...[...shows.values()].map((s) => ({
+        entity_type: "series",
+        provider_id: String(s.tvdb),
+        name: s.name || `TVDB series ${s.tvdb}`,
+      })),
+      // Liberator exports carry movie TVDB ids; those films skip the
+      // title-match dance entirely.
+      ...payload.movies
+        .filter((m) => m.tvdb !== null && !m.watchlisted)
+        .map((m) => ({
+          entity_type: "movie",
+          provider_id: String(m.tvdb),
+          name: m.name,
+        })),
+    ];
+    const resolved = new Map<string, number>();
+    for (let i = 0; i < entities.length; i += CHUNK) {
+      const { data, error } = await service.rpc("resolve_entities", {
+        p_provider: "tvdb",
+        p_entities: entities.slice(i, i + CHUNK),
+      });
+      fail("resolve the import's titles", error);
+      for (const [key, id] of Object.entries(
+        (data ?? {}) as Record<string, number>
+      )) {
+        resolved.set(key, id);
+      }
+    }
+    const seriesId = (tvdb: number) => resolved.get(`series:${tvdb}`);
+
+    // Intents: the payload persisted verbatim, before any provider call.
+    // This is the safety net — an episode TheTVDB has since renumbered stays
+    // here as a reportable row instead of vanishing.
+    const intentRows = payload.watches.flatMap((w) => {
+      const sid = seriesId(w.tvdb);
+      if (sid === undefined) return [];
+      return [
+        {
+          job_id: jobId,
+          user_id: userId,
+          series_id: sid,
+          tvdb_series_id: w.tvdb,
+          season_number: w.season,
+          episode_number: w.episode,
+          watched_at: isoOrNull(w.watchedAt),
+          rewatch_count: w.rewatchCount,
+        },
+      ];
+    });
+    for (let i = 0; i < intentRows.length; i += CHUNK) {
+      const { error } = await service
+        .from("import_watch_intents")
+        .upsert(intentRows.slice(i, i + CHUNK), {
+          onConflict: "job_id,tvdb_series_id,season_number,episode_number",
+          ignoreDuplicates: true,
+        });
+      fail("queue the episode history", error);
+    }
+
+    const movieRows = watchedMovies.map((m) => ({
+      job_id: jobId,
       user_id: userId,
-      source: payload.source,
-      status: "queued",
-      counts: { ...counts },
-      reported: payload.reported,
-      report: JSON.parse(JSON.stringify(report)),
-    })
-    .select("id")
-    .single();
-  if (jobError?.code === "23505") {
-    throw new Error(
-      "An import is already in progress — let it finish before starting another."
-    );
-  }
-  fail("create the import job", jobError);
-  const jobId = job!.id;
+      name: m.name.slice(0, 500),
+      year: m.year,
+      runtime_min: m.runtimeMin,
+      tvdb_movie_id: m.tvdb,
+      watched_at: isoOrNull(m.watchedAt),
+      ...(m.tvdb !== null && resolved.has(`movie:${m.tvdb}`)
+        ? { movie_id: resolved.get(`movie:${m.tvdb}`) }
+        : {}),
+    }));
+    for (let i = 0; i < movieRows.length; i += CHUNK) {
+      const { error } = await service
+        .from("import_movie_intents")
+        .insert(movieRows.slice(i, i + CHUNK));
+      fail("queue the films", error);
+    }
 
-  // Intents: the payload persisted verbatim, before any provider call.
-  // This is the safety net — an episode TheTVDB has since renumbered stays
-  // here as a reportable row instead of vanishing.
-  const intentRows = payload.watches.flatMap((w) => {
-    const sid = seriesId(w.tvdb);
-    if (sid === undefined) return [];
-    return [
-      {
-        job_id: jobId,
-        user_id: userId,
-        series_id: sid,
-        tvdb_series_id: w.tvdb,
-        season_number: w.season,
-        episode_number: w.episode,
-        watched_at: isoOrNull(w.watchedAt),
-        rewatch_count: w.rewatchCount,
-      },
-    ];
-  });
-  for (let i = 0; i < intentRows.length; i += CHUNK) {
+    // Follows, applied now so the up-next feed starts filling as soon as the
+    // worker ingests. Only what TV Time had *actively* followed: archived
+    // shows import their history but do not follow — following 300 finished
+    // shows would wreck the feed, and every follow is refreshed hourly
+    // forever (ADR-0010), so this is also the recurring-cost boundary.
+    const followRows = follows.flatMap((s) => {
+      const sid = seriesId(s.tvdb);
+      if (sid === undefined) return [];
+      return [{ user_id: userId, entity_type: "series" as const, entity_id: sid }];
+    });
+    for (let i = 0; i < followRows.length; i += CHUNK) {
+      const { error } = await supabase
+        .from("follows")
+        .upsert(followRows.slice(i, i + CHUNK), {
+          onConflict: "user_id,entity_type,entity_id",
+          ignoreDuplicates: true,
+        });
+      fail("apply the follows", error);
+    }
+
+    // Show ratings. ignoreDuplicates: a rating set in this app outranks the
+    // imported one — re-running an import must never clobber later opinions.
+    const ratingRows = ratings.flatMap((s) => {
+      const sid = seriesId(s.tvdb);
+      if (sid === undefined) return [];
+      return [
+        {
+          user_id: userId,
+          entity_type: "series" as const,
+          entity_id: sid,
+          score: s.rating!,
+        },
+      ];
+    });
+    for (let i = 0; i < ratingRows.length; i += CHUNK) {
+      const { error } = await supabase
+        .from("ratings")
+        .upsert(ratingRows.slice(i, i + CHUNK), {
+          onConflict: "user_id,entity_type,entity_id",
+          ignoreDuplicates: true,
+        });
+      fail("apply the show ratings", error);
+    }
+
     const { error } = await service
-      .from("import_watch_intents")
-      .upsert(intentRows.slice(i, i + CHUNK), {
-        onConflict: "job_id,tvdb_series_id,season_number,episode_number",
-        ignoreDuplicates: true,
-      });
-    fail("queue the episode history", error);
-  }
-
-  const movieRows = watchedMovies.map((m) => ({
-    job_id: jobId,
-    user_id: userId,
-    name: m.name.slice(0, 500),
-    year: m.year,
-    runtime_min: m.runtimeMin,
-    tvdb_movie_id: m.tvdb,
-    watched_at: isoOrNull(m.watchedAt),
-    ...(m.tvdb !== null && resolved.has(`movie:${m.tvdb}`)
-      ? { movie_id: resolved.get(`movie:${m.tvdb}`) }
-      : {}),
-  }));
-  for (let i = 0; i < movieRows.length; i += CHUNK) {
-    const { error } = await service
-      .from("import_movie_intents")
-      .insert(movieRows.slice(i, i + CHUNK));
-    fail("queue the films", error);
-  }
-
-  // Follows, applied now so the up-next feed starts filling as soon as the
-  // worker ingests. Only what TV Time had *actively* followed: archived
-  // shows import their history but do not follow — following 300 finished
-  // shows would wreck the feed, and every follow is refreshed hourly
-  // forever (ADR-0010), so this is also the recurring-cost boundary.
-  const followRows = follows.flatMap((s) => {
-    const sid = seriesId(s.tvdb);
-    if (sid === undefined) return [];
-    return [{ user_id: userId, entity_type: "series" as const, entity_id: sid }];
-  });
-  for (let i = 0; i < followRows.length; i += CHUNK) {
-    const { error } = await supabase
-      .from("follows")
-      .upsert(followRows.slice(i, i + CHUNK), {
-        onConflict: "user_id,entity_type,entity_id",
-        ignoreDuplicates: true,
-      });
-    fail("apply the follows", error);
-  }
-
-  // Show ratings. ignoreDuplicates: a rating set in this app outranks the
-  // imported one — re-running an import must never clobber later opinions.
-  const ratingRows = ratings.flatMap((s) => {
-    const sid = seriesId(s.tvdb);
-    if (sid === undefined) return [];
-    return [
-      {
-        user_id: userId,
-        entity_type: "series" as const,
-        entity_id: sid,
-        score: s.rating!,
-      },
-    ];
-  });
-  for (let i = 0; i < ratingRows.length; i += CHUNK) {
-    const { error } = await supabase
-      .from("ratings")
-      .upsert(ratingRows.slice(i, i + CHUNK), {
-        onConflict: "user_id,entity_type,entity_id",
-        ignoreDuplicates: true,
-      });
-    fail("apply the show ratings", error);
+      .from("import_jobs")
+      .update({ status: "queued" })
+      .eq("id", jobId);
+    fail("start the import", error);
+  } catch (error) {
+    // Let go of the reservation, or the account couldn't try again until it
+    // expires. Everything written so far is safe to write again.
+    const { error: releaseError } = await service
+      .from("import_jobs")
+      .update({ status: "failed", finished_at: new Date().toISOString() })
+      .eq("id", jobId);
+    if (releaseError)
+      console.error(`Import ${jobId} not released: ${releaseError.message}`);
+    throw error;
   }
 
   await kickImportWorker();
@@ -361,7 +426,7 @@ export async function getImportStatus(): Promise<ImportStatus | null> {
   return {
     jobId: job.id,
     source: job.source,
-    status: job.status as ImportStatus["status"],
+    status: shownStatus(job),
     counts: job.counts as unknown as ImportCounts,
     createdAt: job.created_at,
     finishedAt: job.finished_at,
@@ -377,12 +442,13 @@ export async function getImportStatus(): Promise<ImportStatus | null> {
 
 /**
  * Candidates for a manual film pick: TVDB search, top few with posters.
- * Write-gated like the rest of the import — it spends provider calls.
+ * Write-gated like the rest of the import — it spends provider calls, so it
+ * also counts as a search. Null when the account has none left this minute.
  */
 export async function searchMovieCandidates(
   intentId: number
-): Promise<MovieCandidate[]> {
-  const { supabase } = await requireWriteAccess();
+): Promise<MovieCandidate[] | null> {
+  const { supabase, userId } = await requireWriteAccess();
   const { data: intent, error } = await supabase
     .from("import_movie_intents")
     .select("name, year")
@@ -390,6 +456,7 @@ export async function searchMovieCandidates(
     .maybeSingle();
   fail("load the film", error);
   if (!intent) throw new Error("Film not found");
+  if (!(await mayCallProvider("search", userId))) return null;
 
   const provider = getMetadataProvider();
   const results = await provider.search(intent.name, { limit: 12 });
@@ -420,6 +487,8 @@ export async function resolveMovieIntent(
     .maybeSingle();
   fail("load the film", error);
   if (!intent) throw new Error("Film not found");
+  if (!(await mayCallProvider("title", userId)))
+    throw new Error("Too many films at once");
 
   const service = createServiceClient();
   const { data, error: rpcError } = await service.rpc("resolve_entities", {

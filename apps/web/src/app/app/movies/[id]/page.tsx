@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { Badge, Box, Container, Flex, Heading, Text } from "@radix-ui/themes";
+import { mayCallProvider } from "@/lib/account-limits";
 import { ensureMovieIngested } from "@/lib/metadata/ingest";
 import { createClient } from "@/lib/supabase/server";
+import { signedInUserId } from "@/lib/supabase/user";
 import { Backdrop } from "@/components/Backdrop";
 import { FadeIn } from "@/components/FadeIn";
 import { Overview } from "@/components/Overview";
@@ -15,7 +17,9 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
   const movieId = Number(id);
   if (!Number.isInteger(movieId)) notFound();
 
-  await ensureMovieIngested(movieId);
+  await ensureMovieIngested(movieId, () =>
+    mayCallProvider("title", signedInUserId)
+  );
 
   const supabase = await createClient();
   const path = `/app/movies/${movieId}`;
