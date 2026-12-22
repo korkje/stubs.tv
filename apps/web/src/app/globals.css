@@ -322,7 +322,11 @@ body:has([data-pending]) footer {
  * neither ink reads well on is skipped.
  */
 .eras {
+  --eras-genre: 88px;
   width: 100%;
+  /* Fixed columns ignore a cell's min-width, so the floor is set here: past
+     it the table scrolls sideways instead of squeezing the numbers. */
+  min-width: calc(var(--eras-genre) + var(--eras-decades) * 38px);
   table-layout: fixed;
   border-spacing: 2px;
   font-size: var(--font-size-1);
@@ -332,12 +336,34 @@ body:has([data-pending]) footer {
 .eras td,
 .eras th {
   padding: 0;
-  min-width: 38px;
   font-weight: 400;
+  white-space: nowrap;
 }
 
+/* Fits "2000s" and "1838" in the narrowest column. */
+.eras thead,
+.eras-cell {
+  font-size: 11px;
+}
+
+/* Stays put when the decades scroll. */
 .eras tr > :first-child {
-  width: 104px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--eras-genre);
+  background: var(--page-background);
+}
+
+@media (min-width: 768px) {
+  .eras {
+    --eras-genre: 112px;
+  }
+
+  .eras thead,
+  .eras-cell {
+    font-size: inherit;
+  }
 }
 
 .eras-label {

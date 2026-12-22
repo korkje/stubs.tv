@@ -110,7 +110,10 @@ export function EraHeatmap({
   return (
     <Flex direction="column" gap="3">
       <ScrollArea scrollbars="horizontal">
-        <table className="eras">
+        <table
+          className="eras"
+          style={{ "--eras-decades": decades.length } as React.CSSProperties}
+        >
           <thead>
             <tr>
               <td />
