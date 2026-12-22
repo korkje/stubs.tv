@@ -49,4 +49,6 @@ no user identifiers.
       cookie banner required, and the privacy page says so. Since 2026-12-22
       localStorage holds the last eight searches (`stubs.recent-searches`):
       device-only, clearable where search opens, and cleared on sign-out and
-      on every sign-in page
+      on every sign-in page. A sign-up that was on its way somewhere also sets
+      `signup-next` for up to a day: a path on this site, sent only to the
+      email confirmation page

@@ -69,8 +69,10 @@ export default function PrivacyPage() {
 
         <Heading size="4">Cookies</Heading>
         <Text size="3" color="gray">
-          One kind: the session cookie that keeps you signed in. Strictly
-          necessary, nothing to consent to, so there is no cookie banner.
+          The session cookie that keeps you signed in. If you sign up on your
+          way to something, like importing, a second one remembers where for
+          up to a day. Both are strictly necessary, nothing to consent to, so
+          there is no cookie banner.
           Your browser also keeps your theme and your last few searches. Those
           stay on your device, and signing out clears the searches.
         </Text>

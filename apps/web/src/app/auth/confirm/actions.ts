@@ -5,6 +5,10 @@ import { redirect } from "next/navigation";
 import { confirmLinkType } from "@/lib/auth/email-links";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { isVisitorRateLimited } from "@/lib/auth/rate-limit";
+import {
+  rememberDestination,
+  rememberedDestination,
+} from "@/lib/auth/signup-destination";
 import { safeNext } from "@/lib/redirects";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,7 +29,11 @@ const INVALID =
 export async function confirmEmailLink(formData: FormData) {
   const tokenHash = String(formData.get("token_hash") ?? "").trim();
   const type = confirmLinkType(formData.get("type"));
-  const next = safeNext(formData.get("next"));
+  // The sign-up mail always says /app; where the person was headed when they
+  // signed up, if this browser knows, is the better answer.
+  const next =
+    (type === "email" ? await rememberedDestination() : null) ??
+    safeNext(formData.get("next"));
   const password = String(formData.get("password") ?? "");
 
   if (tokenHash && type) {
@@ -41,7 +49,10 @@ export async function confirmEmailLink(formData: FormData) {
       token_hash: tokenHash,
     });
     if (!error) {
-      if (type === "email") await setChosenPassword(supabase, password);
+      if (type === "email") {
+        await rememberDestination(null);
+        await setChosenPassword(supabase, password);
+      }
       revalidatePath("/", "layout");
       redirect(next ?? "/app");
     }
