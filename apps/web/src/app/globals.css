@@ -482,6 +482,14 @@ body:has([data-pending]) footer {
   background: var(--accent-9);
 }
 
+/* Never taller than the screen while it loads. The router leaves the scroll
+   alone when the new page's top is in view, so with room to scroll, coming
+   from further down the feed would open it with its heading under the nav. */
+.radix-themes:has(.eras-loading) {
+  max-height: 100dvh;
+  overflow: clip;
+}
+
 /* A genre that hasn't arrived. */
 .eras-word {
   display: block;
