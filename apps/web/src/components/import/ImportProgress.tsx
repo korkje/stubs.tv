@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, Flex, Heading, Progress, Text } from "@radix-ui/themes";
+import { Flex, Heading, Progress, Text } from "@radix-ui/themes";
 import { getImportStatus } from "@/lib/import/actions";
 import type { ImportStatus } from "@/lib/import/types";
 
@@ -43,27 +43,25 @@ export function ImportProgress({ initial }: { initial: ImportStatus }) {
       : 100;
 
   return (
-    <Card>
-      <Flex direction="column" gap="3" p="2">
-        <Heading size="4">
-          {status.status === "done" ? "Import finished" : "Importing…"}
-        </Heading>
-        <Progress value={value} size="3" />
+    <Flex direction="column" gap="3">
+      <Heading size="4">
+        {status.status === "done" ? "Import finished" : "Importing…"}
+      </Heading>
+      <Progress value={value} size="3" />
+      <Text size="2" color="gray">
+        {counts.seriesDone} of {counts.seriesTotal} shows ingested ·{" "}
+        {status.episodesMatched} episodes placed
+        {status.episodesUnmatched > 0 &&
+          ` · ${status.episodesUnmatched} could not be placed`}
+        {counts.movies > 0 &&
+          ` · ${status.moviesMatched} of ${counts.movies} films matched`}
+      </Text>
+      {status.status !== "done" && (
         <Text size="2" color="gray">
-          {counts.seriesDone} of {counts.seriesTotal} shows ingested ·{" "}
-          {status.episodesMatched} episodes placed
-          {status.episodesUnmatched > 0 &&
-            ` · ${status.episodesUnmatched} could not be placed`}
-          {counts.movies > 0 &&
-            ` · ${status.moviesMatched} of ${counts.movies} films matched`}
+          You can close this page — the import keeps running and your
+          followed shows arrive first.
         </Text>
-        {status.status !== "done" && (
-          <Text size="2" color="gray">
-            You can close this page — the import keeps running and your
-            followed shows arrive first.
-          </Text>
-        )}
-      </Flex>
-    </Card>
+      )}
+    </Flex>
   );
 }
