@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Box, Container, Flex, Heading, Text } from "@radix-ui/themes";
-import { ForgetSearches } from "@/components/RecentSearches";
+import { ForgetSearches } from "@/components/search/RecentSearches";
 import { StubsMark } from "@/components/StubsMark";
 
 /** The frame around every page on the way in: sign in, sign up, the password

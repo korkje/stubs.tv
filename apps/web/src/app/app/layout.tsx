@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSelfHosted } from "@/lib/self-hosted";
 import { NavBar } from "@/components/NavBar";
 import { NavLinks } from "@/components/NavLinks";
+import { PageSlot } from "@/components/PageSlot";
 import { ReadOnlyBanner } from "@/components/ReadOnlyBanner";
 import { SiteFooter } from "@/components/SiteFooter";
 import { StubsMark } from "@/components/StubsMark";
@@ -87,7 +88,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           instances have no paywall to point at (ADR-0019). */}
       {profile?.plan === "free" && !isSelfHosted() && <ReadOnlyBanner />}
       <Box py="5" flexGrow="1">
-        {children}
+        <PageSlot>{children}</PageSlot>
       </Box>
       <SiteFooter />
     </Flex>

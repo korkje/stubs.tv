@@ -1,5 +1,5 @@
 /**
- * The last few searches, for the empty search page. Kept in this browser and
+ * The last few searches, for when search opens. Kept in this browser and
  * never sent anywhere (docs/PRIVACY.md); signing out clears them, and so does
  * reaching a sign-in page, so they never meet another account.
  */

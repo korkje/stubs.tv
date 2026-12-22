@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Badge,
@@ -142,6 +142,26 @@ export function LibraryToolbar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, filters]);
 
+  // On a phone the field goes to the top when it is typed in, or the keyboard
+  // covers the list, and the field too once few matches let the page slide
+  // back down (`.library-results` in globals.css keeps it from sliding). Again
+  // when the keyboard is up, since iOS does some scrolling of its own then.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!typing || !window.matchMedia("(pointer: coarse)").matches) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const toTop = () =>
+      rowRef.current?.scrollIntoView({
+        block: "start",
+        behavior: calm ? "auto" : "smooth",
+      });
+    toTop();
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", toTop);
+    return () => viewport?.removeEventListener("resize", toTop);
+  }, [typing]);
+
   const active = activeCount(filters);
   // The sort param is present exactly when the sort is not the default —
   // the serializer already knows, so ask it instead of restating the rule.
@@ -182,7 +202,7 @@ export function LibraryToolbar({
     // collapse. Each conditional block carries its own top padding inside
     // its Collapse instead, so the spacing animates away with the height.
     <Flex direction="column">
-      <Flex gap="2" align="center">
+      <Flex ref={rowRef} gap="2" align="center" className="library-search">
         <TextField.Root
           // size 3 is 16px: anything smaller makes iOS Safari zoom in when
           // the field is focused. It also sets the row's 40px height, which
@@ -191,6 +211,8 @@ export function LibraryToolbar({
           placeholder={searchPlaceholder}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
           style={{ flexGrow: 1, minWidth: 0 }}
         >
           <TextField.Slot>

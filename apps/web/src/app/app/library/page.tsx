@@ -129,13 +129,15 @@ export default async function LibraryPage({
             current list on screen through the switch transition — the tabs
             component shows the pending spinner — and the fallback only
             appears while the page streams in on first load. */}
-        <Suspense fallback={<DelayedSpinner />}>
-          {movies ? (
-            <MoviesList filters={filters} sort={sort} />
-          ) : (
-            <ShowsList filters={filters} sort={sort} />
-          )}
-        </Suspense>
+        <div className="library-results">
+          <Suspense fallback={<DelayedSpinner />}>
+            {movies ? (
+              <MoviesList filters={filters} sort={sort} />
+            ) : (
+              <ShowsList filters={filters} sort={sort} />
+            )}
+          </Suspense>
+        </div>
         </LibraryCountsProvider>
       </Flex>
       </FadeIn>
