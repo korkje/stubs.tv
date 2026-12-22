@@ -464,6 +464,7 @@ export type Database = {
           specials: string
           synopsis_mode: string
           timezone: string | null
+          trial_ends_at: string | null
           user_id: string
         }
         Insert: {
@@ -476,6 +477,7 @@ export type Database = {
           specials?: string
           synopsis_mode?: string
           timezone?: string | null
+          trial_ends_at?: string | null
           user_id: string
         }
         Update: {
@@ -488,6 +490,7 @@ export type Database = {
           specials?: string
           synopsis_mode?: string
           timezone?: string | null
+          trial_ends_at?: string | null
           user_id?: string
         }
         Relationships: []

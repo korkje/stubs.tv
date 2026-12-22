@@ -41,7 +41,7 @@ export async function signup(formData: FormData) {
   // With email confirmation enabled (hosted default) there is no session
   // yet — the user must click the link we just sent them. The destination
   // does not survive the email round-trip; a fresh account lands on /app,
-  // where the read-only banner points at the plans page anyway.
+  // with its trial already running (ADR-0027).
   if (!data.session) {
     redirect("/check-email");
   }

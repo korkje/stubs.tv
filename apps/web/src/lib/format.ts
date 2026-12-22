@@ -41,6 +41,21 @@ export function formatDate(value: string | null): string {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
+/**
+ * An instant to the day it falls on for the reader: "January 21, 2027". The
+ * zone is explicit because the formatter otherwise uses the runtime's, UTC on
+ * Workers, which is the wrong day for anyone near midnight.
+ */
+export function formatDay(
+  instant: string,
+  timeZone: string | null | undefined
+): string {
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "long",
+    timeZone: timeZone ?? "UTC",
+  }).format(new Date(instant));
+}
+
 /** ISO date to its month: "2002-09-01" → "Sep 2002". */
 export function formatMonth(value: string): string {
   return formatDate(value).split(" ").slice(1).join(" ");

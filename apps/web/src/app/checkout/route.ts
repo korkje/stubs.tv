@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createCheckout } from "@/lib/billing/checkout";
 import { getPolarClient } from "@/lib/polar";
 import { createClient } from "@/lib/supabase/server";
 import { isSelfHosted } from "@/lib/self-hosted";
@@ -44,27 +45,12 @@ export async function GET(request: Request) {
   const polar = getPolarClient();
   let checkoutUrl: string;
   try {
-    const base = {
+    checkoutUrl = await createCheckout(polar, {
       products,
-      external_customer_id: user.id,
-      success_url: `${origin}/app`,
-    };
-    let checkout;
-    try {
-      // customerEmail prefills the checkout page — one field fewer for a
-      // real customer to type. The mapping never depends on it:
-      // external_customer_id alone ties webhook events back to the user.
-      checkout = await polar.checkouts.create({
-        ...base,
-        customer_email: user.email,
-      });
-    } catch {
-      // Polar hard-rejects undeliverable domains at create time, which all
-      // seeded test accounts have (@stubs.local, @example.com). Retry
-      // without the prefill; Polar collects the email on the page instead.
-      checkout = await polar.checkouts.create(base);
-    }
-    checkoutUrl = checkout.url;
+      userId: user.id,
+      email: user.email,
+      successUrl: `${origin}/app`,
+    });
   } catch (error) {
     // Never rethrow SDK errors whole: anything thrown here gets dumped to
     // the worker's logs, and the 0.x SDK's errors carried the raw request,

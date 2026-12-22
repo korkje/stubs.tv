@@ -50,7 +50,7 @@ have the same shape, so this is a standing rule rather than a one-off.
    is free is the **preview** — because parsing is client-side, a
    logged-out visitor can drop in their ZIP and see what it contains
    ("187 shows, 4,213 episodes, back to 2013") before being asked for
-   anything. The annual plan's 1-month trial then means the import itself
+   anything. The 30-day trial (ADR-0027) then means the import itself
    costs nothing at the point of use.
 5. **The heavy half is a background job, not a request.** Metadata
    ingestion for hundreds of shows cannot happen in one invocation at any

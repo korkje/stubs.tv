@@ -84,6 +84,8 @@ profiles
   plan          enum: comp | free | paid   -- comp = friends & family, full
                                            -- features; free = restricted
                                            -- (lapsed/public); paid = via Polar
+  trial_ends_at timestamptz                -- full access until then on a free
+                                           -- plan; default now() + 30 days
   is_admin      boolean default false
   timezone      text                       -- IANA; where "Today" falls (null = UTC)
   specials      text: hidden|uncounted|counted  -- see Settings in the app
@@ -132,10 +134,11 @@ ratings                          -- deliberately separate from watches
 
 ## Signup policy
 
-Signups are public (ADR-0014). New accounts default to `plan = 'free'`,
-which is read-only — the write guard in `apps/web/src/lib/plan.ts` sends
-free accounts to the plans page, and the Polar webhook flips them to
-`paid` after checkout. `comp` is granted by hand from the Supabase
+Signups are public (ADR-0014). New accounts default to `plan = 'free'` with
+`trial_ends_at` 30 days ahead (ADR-0027). They have full access until then
+and are read-only after: the write guard in `apps/web/src/lib/plan.ts` sends
+them to the plans page, and the Polar webhook flips them to `paid` after
+checkout. `lib/billing/access.ts` is the one place that weighs the two. `comp` is granted by hand from the Supabase
 dashboard (friends & family; the seeded dev account). The invite system
 that gated signups before payments existed (invites table, app_settings,
 signup trigger) was removed by the same ADR.

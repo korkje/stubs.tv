@@ -70,8 +70,8 @@ export default async function SignupPage({
         <>
           {!isSelfHosted() && (
             <Text size="2" color="gray">
-              It starts out read-only. Pick a plan when you want to start
-              tracking; the annual plan&apos;s first month is free.
+              Free for 30 days, no card needed. After that, pick a plan to
+              keep tracking.
             </Text>
           )}
           <Text size="2" color="gray">

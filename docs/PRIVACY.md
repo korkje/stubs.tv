@@ -5,8 +5,8 @@ product's philosophy makes this easy: watch history is *the user's* data.
 
 ## Principles
 
-1. **Data minimization.** We store: email (auth), display name, plan, follows,
-   watches. Nothing else. No trackers, no third-party analytics scripts on the
+1. **Data minimization.** We store: email (auth), display name, plan, when the
+   trial ends, follows, watches. Nothing else. No trackers, no third-party analytics scripts on the
    app (if we ever want product analytics, use a privacy-respecting,
    EU-hostable option and add it to this doc first).
 2. **EU data residency.** Supabase project in an EU region (Frankfurt).
