@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { Button, Flex, Text } from "@radix-ui/themes";
 import { CounterClockwiseClockIcon } from "@radix-ui/react-icons";
 import {
   clearRecentSearches,
   parseRecentSearches,
   readRecentSearches,
-  rememberSearch,
   subscribeRecentSearches,
 } from "@/lib/recent-searches";
 
-/** The search page before anything is searched for. */
-export function RecentSearches() {
+/** The search layer before anything is searched for. */
+export function RecentSearches({
+  onPick,
+}: {
+  onPick: (query: string) => void;
+}) {
   // null until hydrated: the server cannot know, and guessing "none" would
   // flash the hint below at everyone who has some.
   const raw = useSyncExternalStore<string | null>(
@@ -48,27 +50,20 @@ export function RecentSearches() {
         </Button>
       </Flex>
       {searches.map((query) => (
-        <Link
+        <button
           key={query}
-          href={`/app/search?q=${encodeURIComponent(query)}`}
-          // Each search is a call to the metadata provider; only on a click.
-          prefetch={false}
+          type="button"
           className="recent-search"
+          onClick={() => onPick(query)}
         >
           <CounterClockwiseClockIcon aria-hidden color="var(--gray-9)" />
           <Text size="3" truncate>
             {query}
           </Text>
-        </Link>
+        </button>
       ))}
     </section>
   );
-}
-
-/** Rendered with a search's results, so what found nothing is not kept. */
-export function RememberSearch({ query }: { query: string }) {
-  useEffect(() => rememberSearch(query), [query]);
-  return null;
 }
 
 /** For the pages someone signs in on. */

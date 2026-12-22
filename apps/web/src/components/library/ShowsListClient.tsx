@@ -161,7 +161,7 @@ function EmptyState({ filtered }: { filtered: boolean }) {
             : "Nothing here yet. Find a show and follow it or mark episodes as seen, and it will show up here."}
         </Text>
         <Button asChild variant={filtered ? "soft" : "solid"}>
-          <Link href={filtered ? "/app/library" : "/app/search"}>
+          <Link href={filtered ? "/app/library" : "?search="}>
             {filtered ? "Clear filters" : "Search shows"}
           </Link>
         </Button>

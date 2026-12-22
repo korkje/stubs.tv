@@ -5,21 +5,32 @@ import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Flex, IconButton, Spinner, TextField } from "@radix-ui/themes";
 import { Cross2Icon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
+import { restartPage } from "@/components/PageSlot";
+import { SearchLayer } from "@/components/search/SearchLayer";
+import { useSearch } from "@/components/search/useSearch";
+import { rememberSearch } from "@/lib/recent-searches";
 
-const SEARCH_PATH = "/app/search";
+/** Present in the URL while search is open, holding the query. */
+const PARAM = "search";
+
+/** This page's URL with search open on `query`, or closed (null). */
+function searchUrl(query: string | null): string {
+  const url = new URL(window.location.href);
+  if (query === null) url.searchParams.delete(PARAM);
+  else url.searchParams.set(PARAM, query);
+  return url.pathname + url.search;
+}
 
 /**
  * The row inside the app's fixed header: logo and links, the search button,
- * the account menu — and a search field that grows out of its button until it
- * is the whole bar. Searching is a detour from wherever you are, so it starts
- * there instead of on a page of its own; only the results are a page.
+ * the account menu. Search takes the screen over from here: the field grows
+ * out of its button until it is the whole bar, and the bar grows downwards,
+ * first to the recent searches and then to a screen of results. Closing it leaves you exactly where you were.
  *
- * On that page the bar starts out open, holding the query: it is the page's
- * search field, and there is no second one.
- *
- * It searches on Enter, not per keystroke. Every search is a call to the
- * metadata provider and an ID for each hit (ingest.ts), which is far too much
- * to spend on half a word.
+ * Being open is a history entry, so the phone's back gesture closes it, and
+ * going back from a title opened here returns to the results. Those entries
+ * are made with the History API: the page underneath is the same one, and
+ * must not be rendered again.
  */
 export function NavBar({
   children,
@@ -30,46 +41,100 @@ export function NavBar({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const params = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const param = useSearchParams().get(PARAM);
 
-  const onSearchPage = pathname === SEARCH_PATH;
-  const query = onSearchPage ? (params.get("q") ?? "") : "";
+  const [open, setOpen] = useState(param !== null);
+  const [draft, setDraft] = useState(param ?? "");
+  const [urgent, setUrgent] = useState(param !== null);
 
-  const [open, setOpen] = useState(onSearchPage);
-  const [draft, setDraft] = useState(query);
-
-  // Arriving somewhere resets the bar: open with the query on the results,
-  // closed and empty anywhere else. Adjusting during render, like the library
-  // toolbar, so the old state never paints on the new page.
-  const place = `${pathname}?${query}`;
+  // Follow the URL when it is what changed: back, forward, a link. Adjusting
+  // during render, like the library toolbar, so the old state never paints.
+  // The draft survives closing, for coming back to it from a title.
+  const place = `${pathname} ${param !== null}`;
   const [lastPlace, setLastPlace] = useState(place);
   if (place !== lastPlace) {
     setLastPlace(place);
-    setOpen(onSearchPage);
-    setDraft(query);
+    if (open !== (param !== null)) {
+      setOpen(param !== null);
+      if (param !== null) {
+        setDraft(param);
+        setUrgent(true);
+      }
+    }
   }
 
+  const query = draft.trim();
+  const { state, pending } = useSearch(query, open, urgent);
+
+  const barRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  /** Whether the entry before this one is the same page with search closed. */
+  const pushed = useRef(false);
 
   // flushSync, because iOS only raises the keyboard for a focus() inside the
   // tap that asked for it, and the field cannot take focus until the render
   // that opens it has lifted `inert`.
   const show = () => {
-    flushSync(() => setOpen(true));
-    inputRef.current?.select();
+    flushSync(() => {
+      setOpen(true);
+      setDraft("");
+    });
     inputRef.current?.focus();
+    window.history.pushState(null, "", searchUrl(""));
+    pushed.current = true;
   };
 
   const hide = () => {
     flushSync(() => setOpen(false));
+    if (pushed.current) window.history.back();
+    else window.history.replaceState(null, "", searchUrl(null));
+    pushed.current = false;
     buttonRef.current?.focus({ preventScroll: true });
   };
+
+  // The answered query goes in the URL, for coming back to it.
+  const answered = open && param !== null && !pending ? query : null;
+  useEffect(() => {
+    if (answered !== null && answered !== param)
+      window.history.replaceState(null, "", searchUrl(answered));
+  }, [answered, param]);
+
+  // While it is open the page below is out of reach: no focus, no scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const header = barRef.current?.closest("header");
+    const page = [...(header?.parentElement?.children ?? [])].filter(
+      (el): el is HTMLElement => el !== header && el instanceof HTMLElement
+    );
+    const root = document.documentElement;
+    page.forEach((el) => (el.inert = true));
+    root.style.overflow = "hidden";
+    return () => {
+      page.forEach((el) => (el.inert = false));
+      root.style.overflow = "";
+    };
+  }, [open]);
+
+  // Something followed or marked in the results: bring the page below up to
+  // date once it is back in view. A page navigated to is fresh by itself.
+  const [, startTransition] = useTransition();
+  const changedOn = useRef<string | null>(null);
+  useEffect(() => {
+    if (open || changedOn.current === null) return;
+    const same = changedOn.current === pathname;
+    changedOn.current = null;
+    if (!same) return;
+    startTransition(() => {
+      router.refresh();
+      startTransition(restartPage);
+    });
+  }, [open, pathname, router]);
 
   // "/" opens it from anywhere, unless the key is being typed somewhere or a
   // dialog has the page.
   useEffect(() => {
+    if (open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey)
         return;
@@ -84,107 +149,123 @@ export function NavBar({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [open]);
 
-  // An empty search page is only good for typing. On a phone this focus would
-  // come too late to raise the keyboard and just look broken, so it is for
-  // devices with a fine pointer.
-  const wantsFocus = onSearchPage && query === "";
+  // Opened by a link instead of the button. On a phone this focus would come
+  // too late to raise the keyboard and just look broken, so it is for devices
+  // with a fine pointer.
+  const wantsFocus = open && param === "";
   useEffect(() => {
     if (wantsFocus && window.matchMedia("(pointer: fine)").matches)
       inputRef.current?.focus();
   }, [wantsFocus]);
 
-  return (
-    <Flex align="center" position="relative" height="var(--space-7)">
-      <Flex
-        align="center"
-        justify="between"
-        gap="3"
-        flexGrow="1"
-        minWidth="0"
-        className="nav-content"
-        inert={open}
-      >
-        {children}
-        <Flex align="center" gap="4" flexShrink="0">
-          <IconButton
-            ref={buttonRef}
-            type="button"
-            size="3"
-            variant="ghost"
-            color="gray"
-            highContrast
-            radius="full"
-            aria-label="Search movies and TV shows"
-            aria-expanded={open}
-            onClick={show}
-          >
-            <MagnifyingGlassIcon width="20" height="20" />
-          </IconButton>
-          {menu}
-        </Flex>
-      </Flex>
+  const remember = () => {
+    if (state?.hits.length) rememberSearch(state.query);
+  };
 
-      <form
-        role="search"
-        className="nav-search"
-        data-open={open}
-        inert={!open}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const q = draft.trim();
-          if (!q) return;
-          // Puts the phone's keyboard away, off the results.
-          inputRef.current?.blur();
-          startTransition(() =>
-            router.push(`${SEARCH_PATH}?q=${encodeURIComponent(q)}`)
-          );
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") hide();
-        }}
-        onBlur={(event) => {
-          // Clicking away from an untouched field means never mind.
-          if (
-            !onSearchPage &&
-            !draft &&
-            !event.currentTarget.contains(event.relatedTarget)
-          )
-            setOpen(false);
-        }}
-      >
-        <TextField.Root
-          ref={inputRef}
-          name="q"
-          value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          placeholder="Movies and TV shows"
-          aria-label="Search movies and TV shows"
-          autoComplete="off"
-          enterKeyHint="search"
-          // 16px text: anything smaller makes iOS Safari zoom in on focus.
-          size="3"
+  return (
+    <div
+      ref={barRef}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") hide();
+      }}
+    >
+      <Flex align="center" position="relative" height="var(--space-7)">
+        <Flex
+          align="center"
+          justify="between"
+          gap="3"
+          flexGrow="1"
+          minWidth="0"
+          className="nav-content"
+          inert={open}
         >
-          <TextField.Slot>
-            <Spinner loading={isPending}>
-              <MagnifyingGlassIcon height="18" width="18" />
-            </Spinner>
-          </TextField.Slot>
-          <TextField.Slot side="right">
+          {children}
+          <Flex align="center" gap="4" flexShrink="0">
             <IconButton
+              ref={buttonRef}
               type="button"
-              size="2"
+              size="3"
               variant="ghost"
               color="gray"
-              aria-label="Close search"
-              onClick={hide}
+              highContrast
+              radius="full"
+              aria-label="Search movies and TV shows"
+              aria-expanded={open}
+              onClick={show}
             >
-              <Cross2Icon height="18" width="18" />
+              <MagnifyingGlassIcon width="20" height="20" />
             </IconButton>
-          </TextField.Slot>
-        </TextField.Root>
-      </form>
-    </Flex>
+            {menu}
+          </Flex>
+        </Flex>
+
+        <form
+          role="search"
+          className="nav-search"
+          data-open={open}
+          inert={!open}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setUrgent(true);
+            remember();
+            // Puts the phone's keyboard away, off the results.
+            inputRef.current?.blur();
+          }}
+        >
+          <TextField.Root
+            ref={inputRef}
+            name="q"
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.currentTarget.value);
+              setUrgent(false);
+            }}
+            placeholder="Movies and TV shows"
+            aria-label="Search movies and TV shows"
+            autoComplete="off"
+            enterKeyHint="search"
+            // 16px text: anything smaller makes iOS Safari zoom in on focus.
+            size="3"
+          >
+            <TextField.Slot>
+              <Spinner loading={pending}>
+                <MagnifyingGlassIcon height="18" width="18" />
+              </Spinner>
+            </TextField.Slot>
+            <TextField.Slot side="right">
+              <IconButton
+                type="button"
+                size="2"
+                variant="ghost"
+                color="gray"
+                aria-label="Close search"
+                onClick={hide}
+              >
+                <Cross2Icon height="18" width="18" />
+              </IconButton>
+            </TextField.Slot>
+          </TextField.Root>
+        </form>
+      </Flex>
+
+      <SearchLayer
+        open={open}
+        state={state}
+        pending={pending}
+        onPick={(picked) => {
+          setDraft(picked);
+          setUrgent(true);
+          inputRef.current?.blur();
+        }}
+        onUse={remember}
+        onChange={() => {
+          changedOn.current = pathname;
+        }}
+        onScroll={() => inputRef.current?.blur()}
+        onClose={hide}
+      />
+    </div>
   );
 }

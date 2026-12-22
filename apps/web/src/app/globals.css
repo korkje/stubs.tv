@@ -42,40 +42,96 @@ body {
 }
 
 /*
- * The search field in the top bar (NavBar). It lies over the whole row and is
- * clipped down to where its button is, so opening it is one transition: the
- * clip grows until the field is the bar. `visibility` waits for the clip on
- * the way out, and keeps the closed field out of sight of everything.
+ * The search field in the top bar (NavBar). It starts out where its button is
+ * and grows both ways until it is the bar. Its edges really move, rather than
+ * a clip opening over a finished field, because a clip cuts its border and
+ * focus outline off on the way. `visibility` waits for the way back, and keeps
+ * the closed field out of sight of everything.
  */
 .nav-search {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--space-7) 0 calc(100% - var(--space-9) - var(--space-3));
   display: grid;
   align-content: center;
-  /* Opaque: the field itself is translucent, and wipes over the links. */
+  /* The field itself is translucent, and grows over the links. */
   background: var(--color-background);
   visibility: hidden;
   opacity: 0;
-  clip-path: inset(0 var(--space-7) 0 calc(100% - var(--space-9)) round var(--space-5));
   transition:
-    clip-path 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    left 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    right 0.28s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.12s ease-out 0.16s,
     visibility 0s 0.28s;
 }
 
 .nav-search[data-open="true"] {
+  left: 0;
+  right: 0;
   visibility: visible;
   opacity: 1;
-  /* Outside the box by the width of the focus ring, or it would be cut. */
-  clip-path: inset(-4px round var(--radius-3));
   transition:
-    clip-path 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    right 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.1s ease-out,
     visibility 0s;
 }
 
+/* The field has focus from the start (iOS only opens the keyboard inside the
+   tap), but its outline waits until it has about arrived. */
+.nav-search .rt-TextFieldRoot {
+  min-width: 0;
+  outline-color: transparent;
+}
+
+.nav-search[data-open="true"] .rt-TextFieldRoot {
+  outline-color: var(--text-field-focus-color);
+  transition: outline-color 0.15s ease-out 0.24s;
+}
+
 .nav-content {
   transition: opacity 0.18s ease-out 0.1s;
+}
+
+/*
+ * What hangs from the bar while search is open (SearchLayer): the dimmed page,
+ * and on it the panel, which grows from the bar. It lives inside the fixed
+ * header, so it is above the page without a z-index of its own. Kept in place
+ * while closed, which is what lets going back from a title find the results
+ * scrolled where they were.
+ */
+.search-layer {
+  position: fixed;
+  inset: var(--nav-height) 0 0;
+  /* The dimming fades by itself: the panel is solid from the start, or its
+     text would mix with the page's. */
+  background: transparent;
+  visibility: hidden;
+  transition:
+    background-color 0.25s ease-out,
+    visibility 0s 0.3s;
+}
+
+.search-layer[data-open="true"] {
+  background: var(--color-overlay);
+  visibility: visible;
+  transition:
+    background-color 0.25s ease-out,
+    visibility 0s;
+}
+
+.search-panel {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--page-background);
+  box-shadow: 0 1px 0 var(--gray-a6);
+  transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-panel {
+    transition: none;
+  }
 }
 
 .nav-content[inert] {
@@ -86,7 +142,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nav-search,
   .nav-search[data-open="true"] {
-    clip-path: none;
+    left: 0;
+    right: 0;
     transition: opacity 0.15s;
   }
 }
@@ -464,6 +521,12 @@ a.eras-label[aria-current] {
 }
 
 .recent-search {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -471,6 +534,10 @@ a.eras-label[aria-current] {
   border-bottom: 1px solid var(--gray-a4);
   color: inherit;
   text-decoration: none;
+}
+
+.recent-search:last-child {
+  border-bottom: 0;
 }
 
 @media (hover: hover) {
@@ -485,6 +552,26 @@ a.eras-label[aria-current] {
   .showcase-second {
     order: 1;
   }
+}
+
+/*
+ * Searching the library must not move its search field. A list cut down to a
+ * few rows leaves the page too short for where it is scrolled to, and the
+ * browser slides it back. So while the field is in use, the list keeps a
+ * screen's height, however little is in it.
+ */
+.library-search {
+  scroll-margin-top: calc(var(--nav-height) + var(--space-3));
+}
+
+/* Nor may the browser follow a row that others are put back above. */
+.library-results {
+  overflow-anchor: none;
+}
+
+.radix-themes:has(.library-search input:is(:focus, :not(:placeholder-shown)))
+  .library-results {
+  min-height: 100dvh;
 }
 
 /* Hairlines between settings topics, across the form that groups some. */
@@ -607,6 +694,9 @@ number-flow-react {
 
 .ticket-stub {
   padding: var(--space-4) var(--space-5) var(--space-3);
+  /* A finger running along the barcode is reading it, not selecting text. */
+  -webkit-user-select: none;
+  user-select: none;
   background: var(--accent-9);
   color: var(--accent-contrast);
   border-radius: 0 0 var(--radius-5) var(--radius-5);
@@ -641,6 +731,7 @@ number-flow-react {
   /* A finger dragged along it reads the bars; up and down still scrolls. */
   touch-action: pan-y;
   cursor: crosshair;
+  -webkit-touch-callout: none;
 }
 
 /* Capped, so a library days old is a few thin bars and not one black slab. */

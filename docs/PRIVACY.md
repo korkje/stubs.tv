@@ -48,5 +48,5 @@ no user identifiers.
       signed-in page: one `sb-*-auth-token` cookie, empty localStorage. No
       cookie banner required, and the privacy page says so. Since 2026-12-22
       localStorage holds the last eight searches (`stubs.recent-searches`):
-      device-only, clearable on the search page, and cleared on sign-out and
+      device-only, clearable where search opens, and cleared on sign-out and
       on every sign-in page

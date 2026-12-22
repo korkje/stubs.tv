@@ -60,7 +60,7 @@ export default async function StatsPage({
                 Nothing here yet. It fills in as you mark things as seen.
               </Text>
               <Button asChild>
-                <Link href="/app/search">Search movies and TV shows</Link>
+                <Link href="?search=">Search movies and TV shows</Link>
               </Button>
             </Flex>
           ) : (

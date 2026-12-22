@@ -148,7 +148,7 @@ function EmptyState({ filtered }: { filtered: boolean }) {
             : "No movies marked as seen yet. Everything you mark shows up here."}
         </Text>
         <Button asChild variant={filtered ? "soft" : "solid"}>
-          <Link href={filtered ? "/app/library?tab=movies" : "/app/search"}>
+          <Link href={filtered ? "/app/library?tab=movies" : "?tab=movies&search="}>
             {filtered ? "Clear filters" : "Search movies"}
           </Link>
         </Button>

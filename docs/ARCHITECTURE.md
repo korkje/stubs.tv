@@ -102,7 +102,8 @@ this.
 
 ### Cache lifecycle (planned — not built yet)
 
-As it stands the copy only grows: search leaves a stub row for every result
+As it stands the copy only grows: search (which runs as you type, after a
+pause) leaves a stub row for every result
 it returns, opening a title stores it permanently, and nothing is ever
 evicted. A 12-hour window governs whether we *refetch* an opened title, not
 how long rows live. That is fine at one user and wrong at a hundred, so three

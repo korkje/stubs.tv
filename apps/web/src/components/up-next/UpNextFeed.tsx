@@ -171,7 +171,7 @@ export function UpNextFeed({
             </Text>
             <Flex gap="3">
               <Button asChild>
-                <Link href="/app/search">Search shows</Link>
+                <Link href="?search=">Search shows</Link>
               </Button>
               <Button asChild variant="soft">
                 <Link href="/app/library">Your library</Link>
