@@ -52,8 +52,8 @@ export function PricingSection() {
       local: "€24.95 · 249 kr",
       cadence: "per year",
       note: "Full access, about 30% cheaper than monthly.",
-      cta: "Start your free month",
-      badge: "First month free",
+      cta: "Start annual",
+      badge: "Recommended",
       productId: annual,
     },
     {

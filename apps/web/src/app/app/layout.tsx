@@ -2,21 +2,26 @@ import Link from "next/link";
 import { Box, Container, Flex } from "@radix-ui/themes";
 import { createClient } from "@/lib/supabase/server";
 import { isSelfHosted } from "@/lib/self-hosted";
+import { accessFor, trialEndsSoon } from "@/lib/billing/access";
+import { formatDay } from "@/lib/format";
+import { AccessBanner } from "@/components/AccessBanner";
 import { NavBar } from "@/components/NavBar";
 import { NavLinks } from "@/components/NavLinks";
 import { PageSlot } from "@/components/PageSlot";
-import { ReadOnlyBanner } from "@/components/ReadOnlyBanner";
 import { SiteFooter } from "@/components/SiteFooter";
 import { StubsMark } from "@/components/StubsMark";
 import { UserMenu } from "@/components/UserMenu";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // The avatar wants a letter; the display name is the honest source and the
-  // email the fallback. plan rides along for the read-only banner — same
+  // email the fallback. The plan and trial ride along for the banner — same
   // query, no extra round-trip.
   const supabase = await createClient();
   const [{ data: profile }, { data: userData }] = await Promise.all([
-    supabase.from("profiles").select("display_name, plan").maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("display_name, plan, trial_ends_at, timezone")
+      .maybeSingle(),
     supabase.auth.getUser(),
   ]);
   const initial = (
@@ -24,6 +29,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     userData?.user?.email ||
     "?"
   )[0].toUpperCase();
+  const readOnly = !isSelfHosted() && accessFor(profile) === "read-only";
+  const trialEnds =
+    !isSelfHosted() && profile?.trial_ends_at && trialEndsSoon(profile)
+      ? formatDay(profile.trial_ends_at, profile.timezone)
+      : undefined;
 
   return (
     // A column as tall as the viewport, so the footer below sits on the bottom
@@ -86,7 +96,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           boundaries. Reflects plan at render time: right after paying it can
           linger one visit until the Polar webhook lands. Self-hosted
           instances have no paywall to point at (ADR-0019). */}
-      {profile?.plan === "free" && !isSelfHosted() && <ReadOnlyBanner />}
+      {(readOnly || trialEnds) && <AccessBanner trialEnds={trialEnds} />}
       <Box py="5" flexGrow="1">
         <PageSlot>{children}</PageSlot>
       </Box>

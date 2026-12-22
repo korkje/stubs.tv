@@ -73,9 +73,10 @@ npm run dev               # http://localhost:3000
 ```
 
 Sign in as **dev@stubs.local** / **password** — `supabase/seed.sql` mints
-that account with full access. Signups are public, but new accounts start
-read-only until they pick a paid plan (or you comp them from the Supabase
-dashboard), so the seeded account is the convenient way in locally.
+that account with full access. Signups are public, but new accounts
+become read-only after a 30-day trial unless they pick a paid plan (or you
+comp them from the Supabase dashboard), so the seeded account is the
+convenient way in locally.
 
 ## Self-hosting
 

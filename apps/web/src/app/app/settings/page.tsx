@@ -15,6 +15,8 @@ import {
   TextField,
 } from "@radix-ui/themes";
 import { createClient } from "@/lib/supabase/server";
+import { accessFor } from "@/lib/billing/access";
+import { formatDay } from "@/lib/format";
 import { isSelfHosted } from "@/lib/self-hosted";
 import {
   deleteAccount,
@@ -89,7 +91,7 @@ export default async function SettingsPage({
       supabase
         .from("profiles")
         .select(
-          "display_name, timezone, specials, bulk_mark_specials, synopsis_mode, plan, calendar_token"
+          "display_name, timezone, specials, bulk_mark_specials, synopsis_mode, plan, trial_ends_at, calendar_token"
         )
         .maybeSingle(),
       supabase
@@ -109,6 +111,7 @@ export default async function SettingsPage({
 
   const email = userData?.user?.email ?? "";
   const plan = profile?.plan ?? "free";
+  const access = accessFor(profile);
 
   // The feed URL must be absolute (it gets pasted into a calendar app), so
   // derive the origin from the request — works in production, locally, and
@@ -121,14 +124,8 @@ export default async function SettingsPage({
     profile?.calendar_token && host
       ? `${proto}://${host}/api/calendar/${profile.calendar_token}.ics`
       : null;
-  // current_period_end is an instant (timestamptz); without an explicit
-  // timeZone the formatter falls back to the runtime's zone — UTC on
-  // Workers — showing users near a period boundary the wrong day.
   const renewsAt = billing?.current_period_end
-    ? new Intl.DateTimeFormat("en", {
-        dateStyle: "long",
-        timeZone: profile?.timezone ?? "UTC",
-      }).format(new Date(billing.current_period_end))
+    ? formatDay(billing.current_period_end, profile?.timezone)
     : null;
 
   return (
@@ -431,7 +428,10 @@ export default async function SettingsPage({
                             : "Subscribed"}
                         </Badge>
                       )}
-                      {plan === "free" && <Badge color="gray">Read-only</Badge>}
+                      {access === "trial" && <Badge color="amber">Trial</Badge>}
+                      {access === "read-only" && (
+                        <Badge color="gray">Read-only</Badge>
+                      )}
                     </Flex>
 
                     {plan === "comp" && (
@@ -461,7 +461,16 @@ export default async function SettingsPage({
                         </Text>
                       ))}
 
-                    {plan === "free" && (
+                    {access === "trial" && profile?.trial_ends_at && (
+                      <Text size="2" color="gray">
+                        Full access until{" "}
+                        {formatDay(profile.trial_ends_at, profile.timezone)}.
+                        Nothing is charged when it ends: your account becomes
+                        read-only until you pick a plan.
+                      </Text>
+                    )}
+
+                    {access === "read-only" && (
                       <Text size="2" color="gray">
                         Your account is read-only: everything stays visible and
                         exportable, but tracking needs a plan.

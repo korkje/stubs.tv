@@ -7,8 +7,8 @@
 --
 --     dev@stubs.local / password
 --
--- Signups are public (ADR-0014) and new accounts start read-only
--- (plan = 'free'), so the seed grants this account 'comp' — full features,
+-- Signups are public (ADR-0014) and new accounts become read-only
+-- once their 30-day trial ends (ADR-0027), so the seed grants this account 'comp' — full features,
 -- no billing — keeping every write path testable locally. Further test
 -- accounts can go through the real signup form.
 

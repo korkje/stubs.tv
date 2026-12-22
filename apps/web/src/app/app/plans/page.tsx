@@ -1,11 +1,13 @@
 import { Callout, Container, Flex, Heading, Text } from "@radix-ui/themes";
 import { createClient } from "@/lib/supabase/server";
+import { accessFor } from "@/lib/billing/access";
+import { formatDay } from "@/lib/format";
 import { isSelfHosted } from "@/lib/self-hosted";
 import { PricingSection } from "@/components/PricingSection";
 
 /**
- * Where read-only accounts pick a plan (the banner and the write guard both
- * point here). Deliberately still reachable on comp/paid — it just says so
+ * Where trial and read-only accounts pick a plan (the banner and the write guard
+ * both point here). Deliberately still reachable on comp/paid — it just says so
  * instead of selling. Self-hosted instances have nothing to sell, but the
  * page stays reachable (old links, muscle memory) and says that instead
  * (ADR-0019).
@@ -30,15 +32,15 @@ export default async function PlansPage() {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("plan")
+    .select("plan, trial_ends_at, timezone")
     .maybeSingle();
-  const hasAccess = profile?.plan === "comp" || profile?.plan === "paid";
+  const access = accessFor(profile);
 
   return (
     <Container size="3" px="4">
       <Flex direction="column" gap="5">
         <Heading size="6">Choose a plan</Heading>
-        {hasAccess ? (
+        {access === "full" ? (
           <Callout.Root color="green">
             <Callout.Text>
               You&apos;re all set — your account has full access.
@@ -46,8 +48,11 @@ export default async function PlansPage() {
           </Callout.Root>
         ) : (
           <Text size="3" color="gray">
-            Your account is read-only until you pick a plan. Every plan is
-            full access — payment runs through Polar, and prices include VAT.
+            {access === "trial" && profile?.trial_ends_at
+              ? `Your trial gives you full access until ${formatDay(profile.trial_ends_at, profile.timezone)}. There is no need to pick a plan before then: it starts, and is charged, the day you pick it.`
+              : "Your account is read-only until you pick a plan."}{" "}
+            Every plan is full access — payment runs through Polar, and prices
+            include VAT.
           </Text>
         )}
         <PricingSection />

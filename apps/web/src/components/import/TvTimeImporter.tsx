@@ -223,8 +223,8 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
             ) : (
               <Flex direction="column" gap="2">
                 <Text size="2">
-                  Ready when you are — create an account and this import runs
-                  immediately. The annual plan&apos;s first month is free.
+                  Ready when you are — create an account and import it. The
+                  first 30 days are free, and you don&apos;t need a card.
                 </Text>
                 <Box>
                   <Button size="3" asChild>

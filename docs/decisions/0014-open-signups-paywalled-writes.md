@@ -1,6 +1,7 @@
 # ADR-0014: Open public signups; free accounts are read-only
 
-- Status: accepted
+- Status: accepted; decision 2 amended by ADR-0027 (accounts start with a
+  30-day trial, then become read-only)
 - Date: 2026-08-17
 
 ## Context

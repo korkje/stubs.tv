@@ -28,19 +28,18 @@ export default function TermsPage() {
 
         <Heading size="4">Plans and payment</Heading>
         <Text size="3" color="gray">
-          Paid plans are sold by Polar, acting as merchant of record — Polar
+          A new account has full access for 30 days, without a card. Nothing
+          is charged when that ends. Paid plans are sold by Polar, acting as merchant of record — Polar
           is the seller on your receipt, handles VAT, and its terms govern the
           purchase itself. Prices include VAT. Subscriptions renew until you
           cancel in the customer portal (linked from every receipt email);
-          cancelling lets the plan run out at the end of the paid period. The
-          annual plan&apos;s first month is free — cancel within it and you
-          pay nothing. Refund requests go through Polar.
+          cancelling lets the plan run out at the end of the paid period. Refund requests go through Polar.
         </Text>
 
-        <Heading size="4">If you stop paying</Heading>
+        <Heading size="4">If you stop paying, or never start</Heading>
         <Text size="3" color="gray">
           Your account becomes read-only. Nothing is deleted, everything stays
-          visible and exportable, and resubscribing turns writing back on.
+          visible and exportable, and picking a plan turns writing back on.
         </Text>
 
         <Heading size="4">Your data</Heading>

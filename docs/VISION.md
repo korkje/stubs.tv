@@ -63,7 +63,8 @@ exists to fix all three failures:
 2. **Phase 2: friends & family**, free, by invitation. (Done — their
    accounts stay comped.)
 3. **Phase 3: paid public plans** — live: signups are open, new accounts
-   start read-only and pick a plan (ADR-0014).
+   get 30 days of full access without a card, then pick a plan (ADR-0014,
+   ADR-0027).
 
 ## Monetization plan
 
@@ -73,11 +74,12 @@ One paid tier, sold three ways through Polar as merchant of record
 | Product | USD | EUR | NOK | Notes |
 |---|---|---|---|---|
 | Monthly | $2.95 | €2.95 | 29 kr | No trial (Polar's 50¢ fixed fee makes cheaper monthlies fee-heavy) |
-| Annual | $24.95 | €24.95 | 249 kr | 1-month free trial; the plan to steer people to |
+| Annual | $24.95 | €24.95 | 249 kr | The plan to steer people to |
 | Lifetime | $149.95 | €149.95 | 1 499 kr | One-time, ~6× annual |
 
-The **free** tier is read-only: what a new signup has before picking a
-plan and what a lapsed subscriber drops to — history stays visible and
+Every new account has full access for 30 days, without a card (ADR-0027).
+The **free** tier is read-only: what an account is after its trial and what
+a lapsed subscriber drops to — history stays visible and
 exportable, writing needs a plan. It has no Polar product; it is simply an
 account with no paid entitlement. (If a writable free tier ever ships, the
 gate candidates remain no calendar integration and no import.)
@@ -86,8 +88,8 @@ gate candidates remain no calendar integration and no import.)
 everyone** (ADR-0015). Because a TV Time or Trakt export is parsed in the
 visitor's own browser, a logged-out stranger can drop in their file and see
 what it holds — "187 shows, 4,213 episodes, back to 2013" — before being
-asked for anything, and it costs us nothing to show them. The annual plan's
-trial then makes the import itself free at the point of use. Considered and
+asked for anything, and it costs us nothing to show them. The trial
+then makes the import itself free at the point of use. Considered and
 rejected: a free-forever imported archive. It reads generously, but it
 spends the one moment this audience converts on, and combined with data
 export it would make us a free TV Time-to-anywhere conversion service —

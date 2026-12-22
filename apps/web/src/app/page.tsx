@@ -29,7 +29,7 @@ import { isSelfHosted } from "@/lib/self-hosted";
 const faq = [
   {
     q: "Is there a free trial?",
-    a: "The annual plan's first month is free. You add a card at checkout and can cancel any time during the month — cancel before it ends and you pay nothing.",
+    a: "Yes. A new account has everything for 30 days, and you don't add a card. When the trial ends nothing is charged: your account becomes read-only until you pick a plan.",
     billing: true,
   },
   {
@@ -42,8 +42,8 @@ const faq = [
     billing: true,
   },
   {
-    q: "What happens to my history if I stop paying?",
-    a: "Nothing is deleted. Your account becomes read-only: you can see everything and export everything, you just can't add to it until you resubscribe.",
+    q: "What happens to my history if I stop paying, or never start?",
+    a: "Nothing is deleted. Your account becomes read-only: you can see everything and export everything, you just can't add to it until you pick a plan.",
     billing: true,
   },
   {
@@ -144,7 +144,7 @@ export default function Home() {
           </Flex>
           {!selfHosted && (
             <Text size="2" color="gray" align="center">
-              The annual plan&apos;s first month is free.
+              Free for 30 days, no card needed.
             </Text>
           )}
         </Flex>

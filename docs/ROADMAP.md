@@ -118,6 +118,8 @@ and it is the list tvchecker was actually used for.
 
 - [x] ~~Invitation flow (comp plan)~~ Built, then removed with ADR-0014:
       signups are public, new accounts start read-only and pick a plan
+- [x] 30-day trial without a card (ADR-0027), so new accounts can track
+      before they pick a plan
 - [x] Account deletion self-serve (GDPR) — shipped 2026-08-20 (ADR-0017):
       Settings → Account, password-confirmed, hard delete
 - [x] Privacy policy + terms pages

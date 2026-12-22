@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         <Heading size="4">What we store</Heading>
         <Text size="3" color="gray">
           Your email address (to sign you in), a display name if you set one,
-          your plan, and the history you build in the app: follows, watches,
+          your plan and when your trial ends, and the history you build in the app: follows, watches,
           ratings, and your settings. That is the whole list. There are no
           analytics scripts, no trackers, and no advertising on stubs.tv.
         </Text>
