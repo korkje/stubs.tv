@@ -91,10 +91,14 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
 
   const summary = result ? summarise(result) : null;
 
+  // On the public page the form is the one object on it and gets a box; in
+  // settings it is a section among others, and those have none.
+  const Frame = mode === "public" ? Card : Box;
+
   return (
-    <Flex direction="column" gap="4">
-      <Card>
-        <Flex direction="column" gap="3" p="2">
+    <Flex direction="column" gap="5">
+      <Frame>
+        <Flex direction="column" gap="4" p={mode === "public" ? "2" : "0"}>
           {/* The icon anchors to the first line rather than floating
               centered beside the paragraph: on phones the text wraps to
               four or five lines and a centered 15px default icon read as a
@@ -108,7 +112,7 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
             </Text>
           </Flex>
 
-          <label>
+          <label className="file-field">
             <Text as="div" size="2" mb="1" weight="medium">
               Your TV Time export (.zip, or a Liberator .json)
             </Text>
@@ -148,7 +152,7 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
             </Button>
           </Box>
         </Flex>
-      </Card>
+      </Frame>
 
       {error && (
         <Callout.Root color="red">
@@ -160,8 +164,8 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
       )}
 
       {result && summary && (
-        <Card>
-          <Flex direction="column" gap="3" p="2">
+        <Frame>
+          <Flex direction="column" gap="3" p={mode === "public" ? "2" : "0"}>
             <Heading size="4">Found in your export</Heading>
             <Flex gap="2" wrap="wrap">
               <Badge size="2" color="amber">
@@ -232,7 +236,7 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
               </Flex>
             )}
           </Flex>
-        </Card>
+        </Frame>
       )}
     </Flex>
   );

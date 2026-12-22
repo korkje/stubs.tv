@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Box, Container, Flex } from "@radix-ui/themes";
 import { createClient } from "@/lib/supabase/server";
 import { isSelfHosted } from "@/lib/self-hosted";
+import { NavBar } from "@/components/NavBar";
 import { NavLinks } from "@/components/NavLinks";
 import { ReadOnlyBanner } from "@/components/ReadOnlyBanner";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -63,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {/* Container brings its own flex-grow, so it fills the bar's width
               and the align above centres the row in its height. */}
           <Container size="3" px="4">
-            <Flex align="center" justify="between" gap="3">
+            <NavBar menu={<UserMenu initial={initial} />}>
               <Flex align="center" gap={{ initial: "3", sm: "5" }}>
                 <Link href="/app" aria-label="stubs.tv home">
                   <Box style={{ transform: "rotate(-6deg)", display: "flex" }}>
@@ -76,10 +77,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   </nav>
                 </Flex>
               </Flex>
-              <Flex align="center" gap="3" flexShrink="0">
-                <UserMenu initial={initial} />
-              </Flex>
-            </Flex>
+            </NavBar>
           </Container>
         </header>
       </Flex>

@@ -58,8 +58,8 @@ export default async function HomePage({
       <UpNextFeed
         key={serializeFilters(filters).toString()}
         today={today}
-        initialPast={past}
-        initialFuture={future}
+        past={past}
+        future={future}
         synopsisMode={profile?.synopsis_mode ?? "show"}
         filters={filters}
       />

@@ -58,6 +58,40 @@ export async function markSeen(
   if (revalidate) revalidatePath(revalidate);
 }
 
+/**
+ * Marks or unmarks a handful of episodes together: a feed card holding what
+ * one season put out in a day. Named one by one because that can be part of a
+ * season, which mark_episodes_seen has no way to say. Undated, like the other
+ * bulk marks and for the same reason.
+ */
+export async function setEpisodesSeen(
+  episodeIds: number[],
+  seen: boolean,
+  revalidate?: string
+) {
+  const { supabase, userId } = await requireWriteAccess();
+
+  const { error } = seen
+    ? await supabase.from("watches").upsert(
+        episodeIds.map((id) => ({
+          user_id: userId,
+          entity_type: "episode" as const,
+          entity_id: id,
+          watched_at: null,
+        })),
+        { onConflict: "user_id,entity_type,entity_id", ignoreDuplicates: true }
+      )
+    : await supabase
+        .from("watches")
+        .delete()
+        .eq("user_id", userId)
+        .eq("entity_type", "episode")
+        .in("entity_id", episodeIds);
+
+  fail(seen ? "mark episodes as seen" : "unmark episodes", error);
+  if (revalidate) revalidatePath(revalidate);
+}
+
 export async function unmarkSeen(
   entityType: WatchableType,
   entityId: number,

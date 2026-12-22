@@ -6,12 +6,10 @@ import {
   Box,
   Button,
   Callout,
-  Card,
   Container,
   Flex,
   Heading,
   RadioGroup,
-  Separator,
   Tabs,
   Text,
   TextField,
@@ -25,6 +23,7 @@ import {
 } from "@/lib/settings/actions";
 import { FadeIn } from "@/components/FadeIn";
 import { PasswordField } from "@/components/auth/PasswordField";
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { SignInMethods } from "@/components/settings/SignInMethods";
 import { enabledProviders } from "@/lib/auth/providers";
 import { ImportSection } from "@/components/import/ImportSection";
@@ -161,75 +160,64 @@ export default async function SettingsPage({
               <Tabs.Trigger value="import">Import</Tabs.Trigger>
             </Tabs.List>
 
-            <Box pt="4">
+            <Box>
               <Tabs.Content value="watching">
-                <Card>
-                  <form action={updateSettings}>
-                    <input type="hidden" name="tab" value="watching" />
-                    <Flex direction="column" gap="5" p="2">
-                      <Flex direction="column" gap="2" align="start">
-                        <Heading as="h2" size="3">
-                          Time zone
-                        </Heading>
-                        <TimezoneField initial={profile?.timezone ?? ""} />
-                      </Flex>
+                <form action={updateSettings}>
+                  <input type="hidden" name="tab" value="watching" />
+                  <SettingsSection
+                    title="Time zone"
+                    description="Decides where “Today” falls on the home feed."
+                  >
+                    <TimezoneField initial={profile?.timezone ?? ""} />
+                  </SettingsSection>
 
-                      <Separator size="4" />
+                  <SettingsSection
+                    title="Specials"
+                    description="Episodes outside the regular seasons."
+                  >
+                    <SpecialsField
+                      initialSpecials={profile?.specials ?? "uncounted"}
+                      initialBulk={profile?.bulk_mark_specials ?? true}
+                    />
+                  </SettingsSection>
 
-                      <Flex direction="column" gap="2" align="start">
-                        <Heading as="h2" size="3">
-                          Specials
-                        </Heading>
-                        <SpecialsField
-                          initialSpecials={profile?.specials ?? "uncounted"}
-                          initialBulk={profile?.bulk_mark_specials ?? true}
-                        />
-                      </Flex>
-
-                      <Separator size="4" />
-
-                      <Flex direction="column" gap="2" align="start">
-                        <Heading as="h2" size="3">
-                          Episode synopses
-                        </Heading>
-                        <Text size="1" color="gray">
-                          For episodes you have not watched yet.
-                        </Text>
-                        <RadioGroup.Root
-                          name="synopsis_mode"
-                          defaultValue={
-                            profile?.synopsis_mode === "scramble"
-                              ? "scramble"
-                              : "show"
-                          }
-                        >
-                          <RadioGroup.Item value="show">Show them</RadioGroup.Item>
-                          <RadioGroup.Item value="scramble">
-                            <Flex direction="column">
-                              <Text size="2">Scramble them</Text>
-                              <Text size="1" color="gray">
-                                Marking an episode watched unscrambles its
-                                synopsis.
-                              </Text>
-                            </Flex>
-                          </RadioGroup.Item>
-                        </RadioGroup.Root>
-                      </Flex>
-
-                      <Flex>
-                        <Button type="submit">Save settings</Button>
-                      </Flex>
+                  <SettingsSection
+                    title="Episode synopses"
+                    description="For episodes you have not watched yet."
+                  >
+                    <Flex direction="column" gap="5" align="start">
+                      <RadioGroup.Root
+                        name="synopsis_mode"
+                        defaultValue={
+                          profile?.synopsis_mode === "scramble"
+                            ? "scramble"
+                            : "show"
+                        }
+                      >
+                        <RadioGroup.Item value="show">Show them</RadioGroup.Item>
+                        <RadioGroup.Item value="scramble">
+                          <Flex direction="column">
+                            <Text size="2">Scramble them</Text>
+                            <Text size="1" color="gray">
+                              Marking an episode watched unscrambles its
+                              synopsis.
+                            </Text>
+                          </Flex>
+                        </RadioGroup.Item>
+                      </RadioGroup.Root>
+                      {/* One button for the three sections above; the
+                          calendar below saves nothing. */}
+                      <Button type="submit">Save changes</Button>
                     </Flex>
-                  </form>
-                </Card>
+                  </SettingsSection>
+                </form>
 
                 {calendarUrl && (
-                  <Card mt="4">
-                    <Flex direction="column" gap="2" p="2" align="start">
-                      <Heading as="h2" size="3">
-                        Calendar
-                      </Heading>
-
+                  <SettingsSection
+                    title="Calendar"
+                    description="Upcoming episodes of the shows you follow, in the calendar on your phone or computer."
+                  >
+                    <Flex direction="column" gap="3" align="start">
                       {calendar_saved && (
                         <Callout.Root color="green" style={{ width: "100%" }}>
                           <Callout.Text>
@@ -239,27 +227,25 @@ export default async function SettingsPage({
                         </Callout.Root>
                       )}
 
-                      <Text size="2" color="gray">
-                        Upcoming episodes of the shows you follow, as a
-                        calendar your phone or computer keeps updated by
-                        itself. Subscribe to the URL — don&apos;t import the
-                        file, an import is a one-time snapshot. In Apple
-                        Calendar: File → New Calendar Subscription. In Google
-                        Calendar: Other calendars → From URL.
-                      </Text>
-
                       <CopyUrlField url={calendarUrl} />
 
-                      <Text size="1" color="gray">
-                        The link is private to you: anyone who has it can see
-                        your upcoming episodes. If it leaks, make a new one.
+                      <Text as="p" size="2" color="gray">
+                        Subscribe to the link rather than importing the file:
+                        an import is a one-time snapshot. In Apple Calendar:
+                        File → New Calendar Subscription. In Google Calendar:
+                        Other calendars → From URL.
+                      </Text>
+
+                      <Text as="p" size="2" color="gray">
+                        Anyone who has the link can see your upcoming
+                        episodes. If it leaks, make a new one.
                       </Text>
 
                       {/* Regeneration invalidates every existing
                           subscription, hence the confirmation. */}
                       <AlertDialog.Root>
                         <AlertDialog.Trigger>
-                          <Button variant="soft" color="red" type="button">
+                          <Button variant="soft" color="gray" type="button">
                             Make a new link
                           </Button>
                         </AlertDialog.Trigger>
@@ -289,129 +275,151 @@ export default async function SettingsPage({
                         </AlertDialog.Content>
                       </AlertDialog.Root>
                     </Flex>
-                  </Card>
+                  </SettingsSection>
                 )}
               </Tabs.Content>
 
               <Tabs.Content value="account">
-                <Flex direction="column" gap="4">
-                  <Card>
-                    <form action={updateSettings}>
-                      <input type="hidden" name="tab" value="account" />
-                      <Flex direction="column" gap="4" p="2">
-                        <Flex direction="column" gap="2" align="start">
-                          <Heading as="h2" size="3">
-                            Display name
-                          </Heading>
-                          <TextField.Root
-                            name="display_name"
-                            defaultValue={profile?.display_name ?? ""}
-                            size="3"
-                            placeholder="How should we address you?"
-                            style={{ width: "100%" }}
-                          />
-                        </Flex>
-
-                        <Flex>
-                          <Button type="submit">Save account</Button>
-                        </Flex>
-                      </Flex>
-                    </form>
-                  </Card>
-
-                  <SignInMethods
-                    identities={identities}
-                    enabled={enabledProviders()}
-                    email={email}
-                    linked={linked === "1"}
-                    unlinked={unlinked === "1"}
-                    emailSent={email_sent === "1"}
-                    linkError={link_error}
-                  />
-
-                  <Card>
-                    <Flex direction="column" gap="2" p="2" align="start">
-                      <Heading as="h2" size="3">
-                        Your data
-                      </Heading>
-                      <Text size="2" color="gray">
-                        Download everything stubs.tv knows about you — your
-                        profile, follows, watch history, ratings, and imports —
-                        as a single JSON file. It works on every plan, always.
-                      </Text>
-                      <Button asChild variant="soft" mt="1">
-                        <a href="/app/export" download>
-                          Download my data
-                        </a>
+                <SettingsSection title="Display name">
+                  <form action={updateSettings}>
+                    <input type="hidden" name="tab" value="account" />
+                    <Flex gap="2">
+                      <Box flexGrow="1" minWidth="0">
+                        <TextField.Root
+                          name="display_name"
+                          aria-label="Display name"
+                          defaultValue={profile?.display_name ?? ""}
+                          size="3"
+                          placeholder="How should we address you?"
+                        />
+                      </Box>
+                      <Button type="submit" size="3">
+                        Save
                       </Button>
                     </Flex>
-                  </Card>
+                  </form>
+                </SettingsSection>
 
-                  {/* Deletion asks for the password, not just a click: a
-                      session alone is not proof the person at the keyboard
-                      is the owner, same reasoning as the reset flow's
-                      refusal to trust sessions. */}
-                  <Card>
-                    <form action={deleteAccount}>
-                      <Flex direction="column" gap="3" p="2">
-                        <Heading as="h2" size="3" color="red">
-                          Delete account
-                        </Heading>
+                <SignInMethods
+                  identities={identities}
+                  enabled={enabledProviders()}
+                  email={email}
+                  linked={linked === "1"}
+                  unlinked={unlinked === "1"}
+                  emailSent={email_sent === "1"}
+                  linkError={link_error}
+                />
 
+                <SettingsSection
+                  title="Your data"
+                  description="On every plan, always."
+                >
+                  <Flex direction="column" gap="3" align="start">
+                    <Text as="p" size="2" color="gray">
+                      Everything stubs.tv knows about you — your profile,
+                      follows, watch history, ratings, and imports — as a
+                      single JSON file.
+                    </Text>
+                    <Button asChild variant="soft">
+                      <a href="/app/export" download>
+                        Download my data
+                      </a>
+                    </Button>
+                  </Flex>
+                </SettingsSection>
+
+                <SettingsSection title="Delete account">
+                  <Flex direction="column" gap="3" align="start">
+                    <Text as="p" size="2" color="gray">
+                      Permanently deletes your account and everything in it —
+                      watch history, follows, ratings, imports. There is no
+                      undo and no grace period; download your data first if
+                      you want to keep it. Any active subscription is
+                      cancelled as part of this.
+                    </Text>
+
+                    {/* Deletion asks for the password, not just a click: a
+                        session alone is not proof the person at the keyboard
+                        is the owner, same reasoning as the reset flow's
+                        refusal to trust sessions. */}
+                    {hasPassword ? (
+                      <AlertDialog.Root
+                        // A refused attempt reloads the page with the reason;
+                        // open again so it is read where it was caused.
+                        key={delete_error ?? ""}
+                        defaultOpen={Boolean(delete_error)}
+                      >
+                        <AlertDialog.Trigger>
+                          <Button type="button" variant="soft" color="red">
+                            Delete my account
+                          </Button>
+                        </AlertDialog.Trigger>
+                        <AlertDialog.Content maxWidth="420px">
+                          <AlertDialog.Title>Delete your account?</AlertDialog.Title>
+                          <AlertDialog.Description size="2">
+                            Everything in it is gone at once, and there is no
+                            undo.
+                          </AlertDialog.Description>
+                          <form action={deleteAccount}>
+                            <Flex direction="column" gap="4" mt="4">
+                              {delete_error && (
+                                <Callout.Root color="red">
+                                  <Callout.Text>{delete_error}</Callout.Text>
+                                </Callout.Root>
+                              )}
+                              <label>
+                                <Text as="div" size="2" mb="1" weight="medium">
+                                  Confirm with your password
+                                </Text>
+                                <PasswordField
+                                  name="current_password"
+                                  autoComplete="current-password"
+                                />
+                              </label>
+                              <Flex gap="3" justify="end">
+                                <AlertDialog.Cancel>
+                                  <Button
+                                    type="button"
+                                    variant="soft"
+                                    color="gray"
+                                  >
+                                    Keep my account
+                                  </Button>
+                                </AlertDialog.Cancel>
+                                {/* Not an AlertDialog.Action: that closes on
+                                    click, before an empty password field can
+                                    say it is required. */}
+                                <Button type="submit" color="red">
+                                  Delete my account
+                                </Button>
+                              </Flex>
+                            </Flex>
+                          </form>
+                        </AlertDialog.Content>
+                      </AlertDialog.Root>
+                    ) : (
+                      <>
                         {delete_error && (
                           <Callout.Root color="red">
                             <Callout.Text>{delete_error}</Callout.Text>
                           </Callout.Root>
                         )}
-
-                        <Text size="2" color="gray">
-                          Permanently deletes your account and everything in
-                          it — watch history, follows, ratings, imports. There
-                          is no undo and no grace period; export your data
-                          first if you want to keep it. Any active
-                          subscription is cancelled as part of this.
+                        <Text as="p" size="2" color="gray">
+                          Deletion is confirmed with a password, and your
+                          account doesn&apos;t have one yet — use{" "}
+                          <Text weight="medium">Set up</Text> under Sign-in
+                          methods above first, then delete from here.
                         </Text>
-
-                        {hasPassword ? (
-                          <>
-                            <label>
-                              <Text as="div" size="2" mb="1" weight="medium">
-                                Confirm with your password
-                              </Text>
-                              <PasswordField
-                                name="current_password"
-                                autoComplete="current-password"
-                              />
-                            </label>
-
-                            <Flex mt="1">
-                              <Button type="submit" color="red" variant="solid">
-                                Delete my account
-                              </Button>
-                            </Flex>
-                          </>
-                        ) : (
-                          <Text size="2" color="gray">
-                            Deletion is confirmed with a password, and your
-                            account doesn&apos;t have one yet — use{" "}
-                            <Text weight="medium">Set up</Text> under
-                            Sign-in methods above first, then delete from
-                            here.
-                          </Text>
-                        )}
-                      </Flex>
-                    </form>
-                  </Card>
-                </Flex>
+                      </>
+                    )}
+                  </Flex>
+                </SettingsSection>
               </Tabs.Content>
 
               <Tabs.Content value="billing">
-                <Card>
-                  <Flex direction="column" gap="4" p="2">
+                <SettingsSection title="Your plan">
+                  <Flex direction="column" gap="4">
                     <Flex align="center" gap="2">
-                      <Heading as="h2" size="3">
-                        Your plan
-                      </Heading>
                       {plan === "comp" && <Badge color="amber">Complimentary</Badge>}
                       {plan === "paid" && billing?.lifetime && (
                         <Badge color="amber">Lifetime</Badge>
@@ -492,11 +500,13 @@ export default async function SettingsPage({
                       </Text>
                     )}
                   </Flex>
-                </Card>
+                </SettingsSection>
               </Tabs.Content>
 
               <Tabs.Content value="import">
-                <ImportSection />
+                <Box pt="5">
+                  <ImportSection />
+                </Box>
               </Tabs.Content>
             </Box>
           </SettingsTabs>

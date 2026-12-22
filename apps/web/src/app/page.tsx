@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   Box,
   Button,
-  Card,
   Container,
   Flex,
   Grid,
@@ -12,28 +11,18 @@ import {
   Separator,
   Text,
 } from "@radix-ui/themes";
+import { SampleFeed } from "@/components/home/SampleFeed";
+import {
+  sampleEpisodeMinutes,
+  sampleEras,
+  sampleMovieMinutes,
+  sampleTimeline,
+} from "@/components/home/sample";
+import { Ticket } from "@/components/library/Ticket";
+import { EraHeatmap } from "@/components/stats/EraHeatmap";
 import { PricingSection } from "@/components/PricingSection";
 import { StubsMark } from "@/components/StubsMark";
 import { isSelfHosted } from "@/lib/self-hosted";
-
-const features = [
-  {
-    title: "Everything in one place",
-    body: "Movies and TV shows together, tracked episode by episode. Mark one episode, a season, or a whole show in a tap — and untap it just as easily.",
-  },
-  {
-    title: "Always know what's next",
-    body: "Follow the shows you watch and the feed lines up your unwatched episodes in air-date order. No spoilers — synopses of unwatched episodes can stay hidden.",
-  },
-  {
-    title: "See what it adds up to",
-    body: "Watch time, per-show progress, and your history laid out. It's a memory box, not a scoreboard — no streaks, no guilt.",
-  },
-  {
-    title: "Yours, durably",
-    body: "stubs.tv exists because a tracking service died and took a decade of watch history with it. Export everything, delete everything, or self-host it — the code is fair source.",
-  },
-];
 
 // billing-tagged questions only make sense where billing exists; a
 // self-hosted instance drops them (ADR-0019) and keeps the product ones.
@@ -63,11 +52,66 @@ const faq = [
   },
 ];
 
+/** Words on one side, a working piece of the app on the other. */
+function Showcase({
+  title,
+  body,
+  note,
+  flip,
+  children,
+}: {
+  title: string;
+  body: string;
+  note?: string;
+  flip?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Section size="2">
+      <Grid
+        columns={{ initial: "1", md: "2" }}
+        gapX="8"
+        gapY="5"
+        align="center"
+      >
+        <Flex
+          direction="column"
+          gap="3"
+          maxWidth="440px"
+          className={flip ? "showcase-second" : undefined}
+        >
+          <Heading size="7">{title}</Heading>
+          <Text size="3" color="gray">
+            {body}
+          </Text>
+          {note && (
+            <Text size="2" weight="medium">
+              {note}
+            </Text>
+          )}
+        </Flex>
+        <Box minWidth="0">{children}</Box>
+      </Grid>
+    </Section>
+  );
+}
+
+function Point({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Flex direction="column" gap="1">
+      <Heading size="3">{title}</Heading>
+      <Text size="3" color="gray">
+        {children}
+      </Text>
+    </Flex>
+  );
+}
+
 export default function Home() {
   const selfHosted = isSelfHosted();
   return (
     <Container size="3" px="4">
-      <Flex direction="column" align="center" py="9" gap="2">
+      <Flex direction="column" align="center" pt={{ initial: "8", sm: "9" }} pb="8" gap="2">
         {/* The lockup at full size overflows a phone (120px mark + size-9
             heading is wider than 375px), so both step down together. */}
         <Flex direction="row" align="center" gap={{ initial: "3", sm: "4" }}>
@@ -106,18 +150,53 @@ export default function Home() {
         </Flex>
       </Flex>
 
+      {/* The product, not pictures of it: the app's own components with an
+          invented library, so they stay true to it and can be tried. */}
+      <Box maxWidth="880px" mx="auto">
+        <Ticket
+          episodeMinutes={sampleEpisodeMinutes}
+          movieMinutes={sampleMovieMinutes}
+          timeline={sampleTimeline}
+        />
+        <Text as="p" size="1" color="gray" align="center" mt="3">
+          A made-up library. Run along the barcode to see when it all came out.
+        </Text>
+      </Box>
+
+      <Showcase
+        title="Always know what's next"
+        body="Follow the shows you watch and the feed lines up what you have not seen, in the order it came out, with what is coming below. Synopses can stay scrambled until you mark the episode as seen."
+        note="Try the eye."
+      >
+        <SampleFeed />
+      </Showcase>
+
+      <Showcase
+        title="See what it adds up to"
+        body="Hours by genre and decade, progress for every show, and the total. In the app each square opens into the titles behind it. It's a memory box, not a scoreboard: no streaks, no guilt."
+        flip
+      >
+        <EraHeatmap cells={sampleEras} interactive={false} />
+      </Showcase>
+
       <Section size="2">
-        <Grid columns={{ initial: "1", sm: "2" }} gap="4">
-          {features.map((feature) => (
-            <Card key={feature.title} size="3">
-              <Flex direction="column" gap="2">
-                <Heading size="4">{feature.title}</Heading>
-                <Text size="3" color="gray">
-                  {feature.body}
-                </Text>
-              </Flex>
-            </Card>
-          ))}
+        <Grid columns={{ initial: "1", sm: "3" }} gapX="6" gapY="5">
+          <Point title="Movies and TV together">
+            Tracked episode by episode. Mark one episode, a season or a whole
+            show in a tap, and unmark it just as easily.
+          </Point>
+          <Point title="Bring your TV Time history">
+            The export goes straight in, matched by ID rather than by name.{" "}
+            <RadixLink asChild>
+              <Link href="/import/tv-time">Preview yours for free</Link>
+            </RadixLink>
+            .
+          </Point>
+          <Point title="Yours to keep">
+            stubs.tv exists because a tracking service died and took a decade
+            of history with it. Export everything, delete everything, or host
+            it yourself.
+          </Point>
         </Grid>
       </Section>
 

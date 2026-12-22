@@ -19,7 +19,7 @@ import { SeasonTabs } from "@/components/tracking/SeasonTabs";
 import { StaggerIn } from "@/components/StaggerIn";
 import { Poster } from "@/components/Poster";
 import { Stat } from "@/components/Stat";
-import { TimeFigure } from "@/components/TimeStat";
+import { TimeFigure } from "@/components/TimeFigure";
 import { BulkMarkButtons } from "@/components/tracking/BulkMarkButtons";
 import { EpisodeRow } from "@/components/tracking/EpisodeRow";
 import { FollowButton } from "@/components/tracking/FollowButton";
@@ -114,12 +114,17 @@ export default async function SeriesPage({
     pick: (s: (typeof orderedSeasons)[number]) => number | null
   ) => rows.reduce((total, s) => total + (pick(s) ?? 0), 0);
 
+  // Uncounted specials keep their tab but stay out of the figures, the same
+  // as in series_progress, so the show and its library row agree.
+  const countedSeasons =
+    settings.specials === "counted"
+      ? orderedSeasons
+      : orderedSeasons.filter((row) => row.season_number !== 0);
   const totals = {
-    episodes: sum(orderedSeasons, (s) => s.episode_count),
-    aired: sum(orderedSeasons, (s) => s.aired_count),
-    seen: sum(orderedSeasons, (s) => s.seen_count),
-    runtime: sum(orderedSeasons, (s) => s.runtime_min),
-    seenRuntime: sum(orderedSeasons, (s) => s.seen_runtime_min),
+    episodes: sum(countedSeasons, (s) => s.episode_count),
+    seen: sum(countedSeasons, (s) => s.seen_count),
+    runtime: sum(countedSeasons, (s) => s.runtime_min),
+    seenRuntime: sum(countedSeasons, (s) => s.seen_runtime_min),
   };
 
   // "Mark show" sweeps only the seasons the bulk_mark_specials switch says it
@@ -135,26 +140,29 @@ export default async function SeriesPage({
   };
 
   // The requested season only counts if it names a season the show has (and
-  // that the specials setting shows); anything else falls back to the first
-  // tab rather than a dead page.
+  // that the specials setting shows); anything else opens where the user left
+  // off.
   const requested = (season ?? "")
     .split(",")
     .filter((part) => part !== "")
     .map(Number)
     .find((n) => orderedSeasons.some((row) => (row.season_number ?? 0) === n));
-  const defaultNumber = orderedSeasons[0]?.season_number ?? 0;
-  const activeNumber = requested ?? defaultNumber;
+  const activeNumber =
+    requested ?? resumeSeason(countedSeasons) ?? orderedSeasons[0]?.season_number ?? 0;
   const activeSeason = orderedSeasons.find(
     (row) => (row.season_number ?? 0) === activeNumber
   );
 
-  // The default tab links to the bare path so the canonical URL stays clean.
+  // Every tab names its season, and SeasonTabs writes the active one into a
+  // bare URL: where the user left off moves as they mark, and the tab they
+  // are on must not.
   const tabs = orderedSeasons.map((row) => {
     const number = row.season_number ?? 0;
     return {
       number,
       label: number === 0 ? "Specials" : `Season ${number}`,
-      href: number === defaultNumber ? path : `${path}?season=${number}`,
+      href: `${path}?season=${number}`,
+      done: (row.episode_count ?? 0) > 0 && (row.seen_count ?? 0) >= (row.episode_count ?? 0),
     };
   });
 
@@ -162,7 +170,7 @@ export default async function SeriesPage({
     <FadeIn>
       {/* Outside the Container so it can run the full width of the screen. */}
       {series.backdrop_url && <Backdrop url={series.backdrop_url} alt={series.name} />}
-      <Container size="3" px="4">
+      <Container size="3" px="4" position="relative">
         <Flex direction="column" gap="6">
           <Flex gap="5" align="start" wrap="wrap" position="relative">
           <Box display={series.backdrop_url ? { initial: "none", sm: "block" } : undefined}>
@@ -289,6 +297,23 @@ export default async function SeriesPage({
       </Container>
     </FadeIn>
   );
+}
+
+/**
+ * The season to open a show on: the first with something out that is not
+ * seen, or the latest one with anything out when it is all seen.
+ */
+function resumeSeason(
+  seasons: {
+    season_number: number | null;
+    aired_count: number | null;
+    seen_count: number | null;
+  }[]
+): number | undefined {
+  const out = seasons.filter((row) => (row.aired_count ?? 0) > 0);
+  const next = out.find((row) => (row.seen_count ?? 0) < (row.aired_count ?? 0));
+  const latest = out.findLast((row) => row.season_number !== 0);
+  return (next ?? latest)?.season_number ?? undefined;
 }
 
 /** Episodes of one season — the only place full episode rows are fetched. */

@@ -31,7 +31,7 @@ export function UpNextRow({
   // toggle's first click a no-op in the wrong direction.
   const [seen, setSeen] = useState(episode.watched);
 
-  const code = `${episode.season_number}×${String(episode.episode_number).padStart(2, "0")}`;
+  const code = episodeCode(episode);
 
   return (
     <div>
@@ -50,7 +50,12 @@ export function UpNextRow({
                     flexShrink="0"
                     style={{ height: "var(--line-height-3)" }}
                   >
-                    <SeenToggle episode={episode} code={code} seen={seen} onChange={setSeen} />
+                    <SeenToggle
+                      label={`${episode.series_name} ${code}`}
+                      seen={seen}
+                      onChange={setSeen}
+                      save={saveEpisode(episode.episode_id)}
+                    />
                   </Flex>
                 )}
               </Flex>
@@ -83,24 +88,23 @@ export function UpNextRow({
 }
 
 /**
- * Seen toggle owning its state locally: this feed's rows live in client
- * state, so the optimistic-against-server-prop pattern the other toggles use
- * would snap back — here the click is the truth. Revalidates the library
- * rather than this route, so the feed does not reload under the user.
+ * The seen eye for the feed's cards. The state lives in the card: this feed's
+ * rows are client state, so the optimistic-against-server-prop pattern the
+ * other toggles use would snap back — here the click is the truth, and only a
+ * failed save takes it back. Savers revalidate the library rather than this
+ * route, so the feed does not reload under the user.
  */
-function SeenToggle({
-  episode,
-  code,
+export function SeenToggle({
+  label,
   seen,
   onChange,
+  save,
 }: {
-  episode: UpNextEpisode;
-  code: string;
+  label: string;
   seen: boolean;
   onChange: (seen: boolean) => void;
+  save: (seen: boolean) => Promise<void>;
 }) {
-  const label = `${episode.series_name} ${code}`;
-
   return (
     <IconButton
       variant="ghost"
@@ -113,8 +117,7 @@ function SeenToggle({
         const next = !seen;
         onChange(next);
         try {
-          if (next) await markSeen("episode", episode.episode_id, "/app/library");
-          else await unmarkSeen("episode", episode.episode_id, "/app/library");
+          await save(next);
         } catch {
           onChange(!next);
         }
@@ -123,6 +126,18 @@ function SeenToggle({
       {seen ? <EyeOpenIcon /> : <EyeNoneIcon />}
     </IconButton>
   );
+}
+
+/** Saves one episode's toggle. */
+export function saveEpisode(episodeId: number) {
+  return (seen: boolean) =>
+    seen
+      ? markSeen("episode", episodeId, "/app/library")
+      : unmarkSeen("episode", episodeId, "/app/library");
+}
+
+export function episodeCode(episode: UpNextEpisode): string {
+  return `${episode.season_number}×${String(episode.episode_number).padStart(2, "0")}`;
 }
 
 export function DateLine({ label, today }: { label: string; today?: boolean }) {

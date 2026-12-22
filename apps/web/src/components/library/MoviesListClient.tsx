@@ -83,8 +83,7 @@ export function MoviesListClient({
   const empty = rows.length === 0;
   const items = empty
     ? // The empty state is a pseudo-row in the same list as the movies, but
-      // crossing between it and results remounts the list (see remountOn
-      // below): diffing against a message is churn, not continuity.
+      // crossing between the two animates like any other change.
       [
         {
           id: "empty",
@@ -118,15 +117,10 @@ export function MoviesListClient({
 
   return (
     <Flex direction="column">
-      {/* Same keying rules as the shows list: the tab in the key stops
-          cross-animating between the two lists, the sort in it makes a
-          reorder a fresh entrance, and the filters deliberately absent from
-          it let a filter change animate the difference. Emptiness remounts
-          for the same reason as the shows list: results and the empty-state
-          card are disjoint, so there is no difference worth animating. */}
+      {/* Same keying rules as the shows list: tab and sort in the key, the
+          filters deliberately left out of it. */}
       <AnimatedRows
         key={`movies:${sort.key}:${sort.ascending}`}
-        remountOn={[empty]}
         rows={items}
       />
       {loading && (

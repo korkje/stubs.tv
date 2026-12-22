@@ -42,6 +42,56 @@ body {
 }
 
 /*
+ * The search field in the top bar (NavBar). It lies over the whole row and is
+ * clipped down to where its button is, so opening it is one transition: the
+ * clip grows until the field is the bar. `visibility` waits for the clip on
+ * the way out, and keeps the closed field out of sight of everything.
+ */
+.nav-search {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  /* Opaque: the field itself is translucent, and wipes over the links. */
+  background: var(--color-background);
+  visibility: hidden;
+  opacity: 0;
+  clip-path: inset(0 var(--space-7) 0 calc(100% - var(--space-9)) round var(--space-5));
+  transition:
+    clip-path 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.12s ease-out 0.16s,
+    visibility 0s 0.28s;
+}
+
+.nav-search[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  /* Outside the box by the width of the focus ring, or it would be cut. */
+  clip-path: inset(-4px round var(--radius-3));
+  transition:
+    clip-path 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.1s ease-out,
+    visibility 0s;
+}
+
+.nav-content {
+  transition: opacity 0.18s ease-out 0.1s;
+}
+
+.nav-content[inert] {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-search,
+  .nav-search[data-open="true"] {
+    clip-path: none;
+    transition: opacity 0.15s;
+  }
+}
+
+/*
  * Keep the scrollbar's width reserved whether or not the page needs one. The
  * feed is always tall — two pages of rows, and it opens scrolled — while the
  * loading state and the shorter pages fit the viewport, so navigating between
@@ -199,6 +249,246 @@ body:has([data-pending]) footer {
 }
 
 /*
+ * The part of a feed card that opens it (UpNextGroup): a button laid out like
+ * the row it stands in for.
+ */
+.card-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.card-toggle:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 2px;
+  border-radius: var(--radius-3);
+}
+
+.card-toggle-chevron {
+  transition: transform 0.25s ease-out;
+}
+
+.card-toggle[aria-expanded="true"] .card-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+/* Title-page artwork (Backdrop). The negative margin cancels the app layout's
+   vertical padding. */
+.backdrop {
+  margin-top: calc(var(--space-5) * -1);
+  margin-bottom: -40px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 80px), transparent);
+}
+
+.backdrop img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  .backdrop {
+    --backdrop-height: 480px;
+    height: var(--backdrop-height);
+    margin-bottom: calc(var(--space-5) - var(--backdrop-height));
+    opacity: 0.18;
+    mask-image: linear-gradient(to bottom, #000, transparent);
+    pointer-events: none;
+  }
+
+  :is(.dark, .dark-theme) .backdrop {
+    opacity: 0.27;
+  }
+
+  .backdrop img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
+  }
+}
+
+/*
+ * The genre and decade heatmap (EraHeatmap). One hue, in steps mixed towards
+ * the page so both themes get their own ramp; the step in the middle that
+ * neither ink reads well on is skipped.
+ */
+.eras {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 2px;
+  font-size: var(--font-size-1);
+  line-height: var(--line-height-1);
+}
+
+.eras td,
+.eras th {
+  padding: 0;
+  min-width: 38px;
+  font-weight: 400;
+}
+
+.eras tr > :first-child {
+  width: 104px;
+}
+
+.eras-label {
+  display: block;
+  padding: var(--space-1) 0;
+  color: var(--gray-11);
+  text-align: center;
+  text-decoration: none;
+  border-radius: var(--radius-1);
+}
+
+.eras th[scope="row"] .eras-label {
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eras-cell {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: var(--radius-2);
+  background: var(--gray-a2);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.eras-key {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-1);
+}
+
+.eras-shade-1,
+.eras-shade-2,
+.eras-shade-3 {
+  color: var(--gray-12);
+}
+
+.eras-shade-4,
+.eras-shade-5 {
+  color: var(--accent-contrast);
+}
+
+.eras-shade-1 {
+  background: color-mix(in oklab, var(--accent-9) 14%, var(--gray-2));
+}
+.eras-shade-2 {
+  background: color-mix(in oklab, var(--accent-9) 28%, var(--gray-2));
+}
+.eras-shade-3 {
+  background: color-mix(in oklab, var(--accent-9) 43%, var(--gray-2));
+}
+.eras-shade-4 {
+  background: color-mix(in oklab, var(--accent-9) 70%, var(--gray-2));
+}
+.eras-shade-5 {
+  background: var(--accent-9);
+}
+
+@media (hover: hover) {
+  a.eras-label:hover {
+    color: var(--gray-12);
+    text-decoration: underline;
+  }
+
+  a.eras-cell:hover {
+    outline: 1px solid var(--gray-a9);
+  }
+}
+
+a.eras-cell[aria-current],
+:is(a.eras-cell, a.eras-label):focus-visible {
+  outline: 2px solid var(--gray-12);
+  outline-offset: -1px;
+}
+
+a.eras-label[aria-current] {
+  color: var(--gray-12);
+  font-weight: 700;
+}
+
+/* Brought on screen with room for the nav above and some of its list below. */
+.scroll-into-view {
+  scroll-margin-top: calc(var(--nav-height) + var(--space-4));
+  scroll-margin-bottom: 260px;
+}
+
+.stats-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--gray-a4);
+  color: inherit;
+  text-decoration: none;
+}
+
+.recent-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--gray-a4);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  :is(.stats-title, .recent-search):hover {
+    background: var(--gray-a2);
+  }
+}
+
+/* The front page alternates sides where there are two; stacked, the words
+   always come first. */
+@media (min-width: 1024px) {
+  .showcase-second {
+    order: 1;
+  }
+}
+
+/* Hairlines between settings topics, across the form that groups some. */
+.settings-section + .settings-section,
+form + .settings-section {
+  border-top: 1px solid var(--gray-a5);
+}
+
+/* The browser's file input, with its button dressed as a soft Button. */
+.file-field input {
+  max-width: 100%;
+  font: inherit;
+  font-size: var(--font-size-2);
+  color: var(--gray-11);
+}
+
+.file-field input::file-selector-button {
+  height: var(--space-6);
+  margin-right: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-3);
+  background: var(--accent-a3);
+  color: var(--accent-a11);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/*
  * Theme toggle icons are swapped in CSS rather than JavaScript so the right
  * one is painted immediately — next-themes sets the class before first paint,
  * whereas a JS-chosen icon would flash the wrong glyph during hydration.
@@ -215,7 +505,7 @@ body:has([data-pending]) footer {
   display: inline;
 }
 
-/* The unit letters in watch-time figures (TimeStat) sit quieter than the
+/* The unit letters in watch-time figures (TimeFigure) sit quieter than the
    digits. NumberFlow renders the suffix inside its custom element — where
    it rides the width animation — so styling reaches it through the part. */
 .time-stat number-flow-react::part(suffix) {
@@ -231,4 +521,166 @@ body:has([data-pending]) footer {
    dropped. (font-variant-numeric inherits into the shadow DOM.) */
 number-flow-react {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The entrance of a list's first rows (AnimatedRows). CSS rather than script
+ * so it runs from the first paint of the server's HTML: started at hydration,
+ * rows already on screen would blink out and fade back in.
+ */
+.row-enter {
+  animation: row-enter 0.2s ease-out backwards;
+}
+
+@keyframes row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-enter {
+    animation-name: row-fade;
+  }
+}
+
+@keyframes row-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The library's header: the brand's ticket at full size (LibraryStub), the
+ * total on the ticket and the release barcode on the part you tear off.
+ *
+ * On phones the ticket stands upright and tears across the middle; from
+ * 768px it lies down and tears along the side. Each half cuts its own share
+ * of the tear — a notch at both ends and half of every hole between — so the
+ * page shows through on any background, and the two layouts differ only in
+ * which edge is cut. Masks intersect: a point shows where every layer does.
+ */
+.ticket {
+  --notch: 10px;
+  --hole: 3px;
+  --hole-gap: 14px;
+  display: grid;
+}
+
+.ticket > * {
+  min-width: 0;
+  mask-composite: intersect;
+}
+
+.ticket-body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--gray-4);
+  border-radius: var(--radius-5) var(--radius-5) 0 0;
+}
+
+.ticket-stub {
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  background: var(--accent-9);
+  color: var(--accent-contrast);
+  border-radius: 0 0 var(--radius-5) var(--radius-5);
+}
+
+.ticket-body:not(:only-child) {
+  mask-image:
+    radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 50% 100%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+  mask-size: auto, auto, var(--hole-gap) 100%;
+  mask-position: 0 0, 0 0, 50% 0;
+}
+
+.ticket-stub {
+  mask-image:
+    radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 50% 0, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+  mask-size: auto, auto, var(--hole-gap) 100%;
+  mask-position: 0 0, 0 0, 50% 0;
+}
+
+/* Nothing dated to draw: a ticket with no stub, whole on every side. */
+.ticket-body:only-child {
+  border-radius: var(--radius-5);
+}
+
+.barcode {
+  display: flex;
+  height: 56px;
+  /* A finger dragged along it reads the bars; up and down still scrolls. */
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+/* Capped, so a library days old is a few thin bars and not one black slab. */
+.barcode > * {
+  flex: 1;
+  max-width: 10px;
+  display: flex;
+  align-items: flex-end;
+  padding-right: 1px;
+}
+
+.barcode > * > * {
+  width: 100%;
+  background: currentColor;
+}
+
+@media (min-width: 768px) {
+  .ticket {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+
+  .ticket:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-body {
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .ticket-body:not(:only-child) {
+    border-radius: var(--radius-5) 0 0 var(--radius-5);
+    mask-image:
+      radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 100% 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+    mask-size: auto, auto, 100% var(--hole-gap);
+    mask-position: 0 0, 0 0, 0 50%;
+  }
+
+  .ticket-stub {
+    padding: var(--space-4) var(--space-5);
+    display: grid;
+    align-content: center;
+    border-radius: 0 var(--radius-5) var(--radius-5) 0;
+    mask-image:
+      radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 0 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+    mask-size: auto, auto, 100% var(--hole-gap);
+    mask-position: 0 0, 0 0, 0 50%;
+  }
+
+  .barcode {
+    height: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barcode > * > * {
+    animation: bar-grow 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    transform-origin: bottom;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
 }

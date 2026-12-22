@@ -40,3 +40,8 @@ export function formatDate(value: string | null): string {
 
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
+
+/** ISO date to its month: "2002-09-01" → "Sep 2002". */
+export function formatMonth(value: string): string {
+  return formatDate(value).split(" ").slice(1).join(" ");
+}

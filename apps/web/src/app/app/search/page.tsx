@@ -8,9 +8,9 @@ import {
   VisuallyHidden,
 } from "@radix-ui/themes";
 import { Suspense } from "react";
+import { RecentSearches, RememberSearch } from "@/components/RecentSearches";
 import { DelayedSpinner } from "@/components/DelayedSpinner";
 import { FadeIn } from "@/components/FadeIn";
-import { SearchForm } from "@/components/SearchForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMetadataProvider } from "@/lib/metadata/provider";
 import { resolveSearchResults, searchScores, titlePath } from "@/lib/metadata/ingest";
@@ -31,28 +31,22 @@ export default async function SearchPage({
     <Container size="3" px="4">
       <FadeIn>
       <Flex direction="column" gap="5">
-        {/* No visible heading: it would only repeat the nav item above it,
-            and the field makes the purpose obvious. */}
+        {/* No visible heading, and no field either: the top bar is open and
+            holds the query on this page (NavBar). */}
         <VisuallyHidden>
           <Heading as="h1">Search</Heading>
         </VisuallyHidden>
 
-        <SearchForm defaultValue={query} />
-
         {query ? (
           /* Deliberately NOT keyed on the query: a stable boundary keeps the
              current results on screen while the next ones render — the
-             search button's spinner is the one pending indicator — and the
+             spinner in the search bar is the one pending indicator — and the
              fallback only appears when the page streams in on first load. */
           <Suspense fallback={<DelayedSpinner />}>
             <Results query={query} />
           </Suspense>
         ) : (
-          <Text size="2" color="gray">
-            Everything on TheTVDB is here — series, one-off specials and
-            movies. Find something to follow, or to add to what you have
-            already watched.
-          </Text>
+          <RecentSearches />
         )}
       </Flex>
       </FadeIn>
@@ -135,6 +129,7 @@ async function Results({ query }: { query: string }) {
   // lazily revealing rows that are already fetched would be pacing theatre.
   return (
     <Flex direction="column">
+      <RememberSearch query={query} />
       {/* Keyed on the query so a new result set mounts fresh and staggers
           in, instead of cross-animating against the old rows. */}
       <AnimatedRows

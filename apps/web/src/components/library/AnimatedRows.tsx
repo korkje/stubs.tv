@@ -1,17 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { Component, createRef } from "react";
 
 /**
  * A row with its identity carried EXPLICITLY, not as a React key. The
- * distinction matters: these rows are server-rendered, and while element
+ * distinction matters: these rows can be server-rendered, and while element
  * keys survive the initial SSR payload, an RSC update from a soft
  * navigation delivers the same children with their keys stripped to
  * positions. Identity by key therefore breaks exactly when it matters —
  * mid-filter-change — making every surviving row look like a departure
- * plus an arrival, so the whole list exits over itself while its
- * replacement animates in.
+ * plus an arrival.
  */
 export interface AnimatedRow {
   /** Stable and data-derived (an internal id), unique within the list. */
@@ -20,137 +18,212 @@ export interface AnimatedRow {
   /**
    * False: the row appears in place with no entrance at all — for rows
    * paged in by lazy loading, which arrive below the fold before the user
-   * scrolls to them; watching fifty of them expand into place would be
-   * churn announcing nothing. Exits are unaffected: a paged-in row that
-   * later leaves (unfollowed, filtered out) still collapses away.
+   * scrolls to them.
    */
   entrance?: boolean;
 }
 
-/**
- * List wrapper that animates rows in and out. Each row is two layers: an
- * outer div that owns the row's vertical space (including the list gap, so
- * it can collapse away smoothly) and an inner div that owns the content.
- * Removing a row fades the content out first, then closes the gap — the
- * sequencing is what keeps it from looking like the list snapping shut. On
- * the list's first mount the rows fade up with a small stagger — that IS the
- * loading choreography, there are deliberately no content skeletons — and
- * rows added to an already-mounted list expand into place.
- *
- * It is a client component receiving server-rendered rows: AnimatePresence
- * keeps a departed child around just long enough to play the exit.
- *
- * The diff animation is for lists that overlap. `remountOn` takes values
- * whose change means the old and new lists are disjoint by construction:
- * the surface's single-choice facets ("Ended" → "Ongoing", Following → Not
- * following), and whether the list is showing results or its empty-state
- * card. Watching every row collapse while a whole other list expands is
- * churn, not continuity — so on such a change the list remounts and plays
- * its entrance instead. Null at either end of a facet change means "All"
- * was involved: one list contains the other, and the diff is the point.
- * The host can only say what the values are NOW, so the previous values
- * are remembered here.
- */
-export function AnimatedRows({
-  rows,
-  remountOn = [],
-}: {
-  rows: AnimatedRow[];
-  remountOn?: readonly (string | boolean | null)[];
-}) {
-  const [prevRemountOn, setPrevRemountOn] = useState(remountOn);
-  const [epoch, setEpoch] = useState(0);
-  if (
-    prevRemountOn.length !== remountOn.length ||
-    prevRemountOn.some((value, i) => value !== remountOn[i])
-  ) {
-    setPrevRemountOn(remountOn);
-    if (
-      prevRemountOn.some(
-        (value, i) =>
-          value !== null && remountOn[i] !== null && value !== remountOn[i]
-      )
-    ) {
-      setEpoch(epoch + 1);
-    }
-  }
+/** About two rows. Anything moving further crossfades instead. */
+const MAX_GLIDE_PX = 220;
+const GLIDE_MS = 360;
+const FADE_OUT_MS = 130;
+const FADE_IN_MS = 220;
+/** Arrivals hold back until the departures are nearly gone. */
+const FADE_IN_DELAY_MS = 90;
 
-  return <RowList key={epoch} rows={rows} />;
+interface Props {
+  rows: AnimatedRow[];
 }
 
-function RowList({ rows }: { rows: AnimatedRow[] }) {
-  // The ids whose rows were present at mount AND have been here since:
-  // those got the staggered entrance (their `initial` was locked when they
-  // mounted; the set is irrelevant to them afterwards). The set exists for
-  // rows that LEAVE — a departure deletes its id, so a row that was here
-  // at mount, left with a filter, and came back reads as new and expands
-  // into place. Keeping departed ids forever was an earlier bug: the
-  // return of such a row got `initial={false}` and popped in full-height
-  // while its neighbours animated. Deletions happen via adjust-during-
-  // render; nothing is ever added, because a newcomer's entrance is
-  // decided once, at its own mount.
-  const [atMountIds, setAtMountIds] = useState(
-    () => new Set(rows.map((row) => row.id))
-  );
-  const currentIds = new Set(rows.map((row) => row.id));
-  if ([...atMountIds].some((id) => !currentIds.has(id))) {
-    setAtMountIds(new Set([...atMountIds].filter((id) => currentIds.has(id))));
+/** Where a row visually was, just before the DOM changed. */
+interface Before {
+  el: HTMLElement;
+  top: number;
+  height: number;
+  opacity: number;
+  visible: boolean;
+}
+
+const onScreen = (rect: DOMRect) =>
+  rect.bottom > 0 && rect.top < window.innerHeight;
+
+const reducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * List that animates the difference when its rows change (FLIP). The DOM goes
+ * straight to its final layout, and everything seen is transform and opacity
+ * on top of it, so no frame reflows the list.
+ *
+ * What it exists to prevent: closing each departed row's height makes every
+ * survivor travel the sum of the gaps above it, and a filter that drops
+ * fifteen rows sent the sixteenth up the page at 10,000px/s. So:
+ *
+ * - a survivor moving a short way glides there;
+ * - one moving further fades out where it was and in where it belongs;
+ * - departures fade out in place, arrivals fade in;
+ * - rows off screen before and after just move.
+ *
+ * Remount it (by key) when the new list is not a version of the old one — a
+ * different sort, another search — to get the first-load entrance instead.
+ *
+ * A class because getSnapshotBeforeUpdate has no hook equivalent: it reads
+ * where rows ARE before the DOM changes, running animations included, which
+ * is what lets a change interrupting another carry on from there.
+ */
+export class AnimatedRows extends Component<Props> {
+  private list = createRef<HTMLDivElement>();
+  private ghosts = createRef<HTMLDivElement>();
+  private els = new Map<string, HTMLElement>();
+  /** Position of the rows present at mount, for the staggered entrance. */
+  private first = new Map(this.props.rows.map((row, i) => [row.id, i]));
+
+  getSnapshotBeforeUpdate(prev: Props): Map<string, Before> | null {
+    // A toggle or any other re-render that leaves the rows where they are
+    // must not touch running animations: each one would restart its glide.
+    const { rows } = this.props;
+    if (
+      rows.length === prev.rows.length &&
+      rows.every((row, i) => row.id === prev.rows[i].id)
+    )
+      return null;
+
+    const origin = this.list.current!.getBoundingClientRect().top;
+    const before = new Map<string, Before>();
+    for (const [id, el] of this.els) {
+      const rect = el.getBoundingClientRect();
+      const visible = onScreen(rect);
+      before.set(id, {
+        el,
+        top: rect.top - origin,
+        height: rect.height,
+        opacity: visible ? Number(getComputedStyle(el).opacity) : 1,
+        visible,
+      });
+    }
+    return before;
   }
 
-  return (
-    <MotionConfig reducedMotion="user">
-      <AnimatePresence>
-        {rows.map((row, index) => {
-          const atMount = atMountIds.has(row.id);
-          // Both layers must skip their initial or the row half-animates:
-          // instant height with fading content, or the reverse.
-          const instant = row.entrance === false && !atMount;
+  componentDidUpdate(
+    _props: Props,
+    _state: unknown,
+    before: Map<string, Before> | null
+  ) {
+    if (!before) return;
+    const reduced = reducedMotion();
+    const { rows } = this.props;
 
-          return (
-            <motion.div
-              key={row.id}
-              style={{ overflow: "hidden" }}
-              initial={atMount || instant ? false : { height: 0 }}
-              animate={{ height: "auto" }}
-              exit={{
-                height: 0,
-                transition: { duration: 0.25, delay: 0.1, ease: "easeIn" },
-              }}
-            >
-              <motion.div
-                layout
-                style={{ paddingBottom: "var(--space-3)" }}
-                initial={
-                  instant
-                    ? false
-                    : atMount
-                      ? { opacity: 0, y: 10 }
-                      : { opacity: 0, scale: 0.97 }
-                }
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                  transition: {
-                    duration: 0.2,
-                    ease: "easeOut",
-                    // Stagger the initial list; a row expanding into an
-                    // existing list waits for its slot to open instead.
-                    delay: atMount ? Math.min(index * 0.05, 0.4) : 0.15,
-                  },
+    // Animations off first, so the measurements are of the final layout; and
+    // every measurement before any new animation, so the layout is read once.
+    for (const el of this.els.values())
+      for (const animation of el.getAnimations()) animation.cancel();
+    const origin = this.list.current!.getBoundingClientRect().top;
+    const after = rows.map((row) => {
+      const el = this.els.get(row.id)!;
+      const rect = el.getBoundingClientRect();
+      return { row, el, top: rect.top - origin, visible: onScreen(rect) };
+    });
+
+    let arrivals = 0;
+    for (const { row, el, top, visible } of after) {
+      const was = before.get(row.id);
+      if (!was) {
+        if (visible && row.entrance !== false) {
+          const stagger = Math.min(arrivals++ * 25, 150);
+          fadeIn(el, reduced ? 0 : 8, FADE_IN_DELAY_MS + stagger);
+        }
+        continue;
+      }
+
+      if (!visible && !was.visible) continue;
+      const shift = was.top - top;
+      if (Math.abs(shift) < 1 && was.opacity === 1) continue;
+
+      if (!reduced && Math.abs(shift) <= MAX_GLIDE_PX) {
+        el.animate(
+          [
+            { transform: `translateY(${shift}px)`, opacity: was.opacity },
+            { transform: "none", opacity: 1 },
+          ],
+          { duration: GLIDE_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
+        );
+      } else {
+        if (was.visible) this.fadeOut(was);
+        // From the side it came from: the hint of a journey, not the journey.
+        fadeIn(el, reduced ? 0 : Math.sign(shift) * 16, FADE_IN_DELAY_MS);
+      }
+    }
+
+    const ids = new Set(rows.map((row) => row.id));
+    for (const [id, was] of before)
+      if (!ids.has(id) && was.visible) this.fadeOut(was);
+  }
+
+  /** Leaves a picture of the row where it was, fading over the new layout. */
+  private fadeOut({ el, top, height, opacity }: Before) {
+    const ghost = el.cloneNode(true) as HTMLElement;
+    ghost.className = "";
+    ghost.style.cssText += `position:absolute;left:0;right:0;top:${top}px;height:${height}px`;
+    // Decoded already, so paint it with the ghost and not a frame later.
+    for (const img of ghost.querySelectorAll("img")) img.decoding = "sync";
+    this.ghosts.current!.append(ghost);
+    ghost.animate([{ opacity }, { opacity: 0 }], {
+      duration: FADE_OUT_MS,
+      easing: "ease-out",
+      fill: "forwards",
+    }).onfinish = () => ghost.remove();
+  }
+
+  render() {
+    return (
+      <div style={{ position: "relative" }}>
+        <div
+          ref={this.ghosts}
+          aria-hidden
+          inert
+          style={{ position: "absolute", inset: 0 }}
+        />
+        {/* Positioned, so the rows paint over the ghosts. */}
+        <div ref={this.list} style={{ position: "relative" }}>
+          {this.props.rows.map((row) => {
+            const index = this.first.get(row.id);
+            return (
+              <div
+                key={row.id}
+                ref={(el) => {
+                  if (!el) return;
+                  this.els.set(row.id, el);
+                  return () => {
+                    this.els.delete(row.id);
+                  };
                 }}
-                exit={{
-                  opacity: 0,
-                  scale: 0.97,
-                  transition: { duration: 0.2, ease: "easeIn" },
+                // A first row that left and came back has the class too, but
+                // componentDidUpdate cancels it in favour of a normal arrival.
+                className={index === undefined ? undefined : "row-enter"}
+                style={{
+                  paddingBottom: "var(--space-3)",
+                  animationDelay:
+                    index === undefined
+                      ? undefined
+                      : `${Math.min(index * 50, 400)}ms`,
                 }}
               >
                 {row.node}
-              </motion.div>
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
-    </MotionConfig>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+}
+
+function fadeIn(el: HTMLElement, fromY: number, delay: number) {
+  el.animate(
+    [
+      { opacity: 0, transform: `translateY(${fromY}px)` },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: FADE_IN_MS, delay, easing: "ease-out", fill: "backwards" }
   );
 }

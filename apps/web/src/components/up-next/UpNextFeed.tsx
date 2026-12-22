@@ -6,15 +6,18 @@ import { Button, Card, Flex, Spinner, Text } from "@radix-ui/themes";
 import { MotionConfig, motion } from "motion/react";
 import { FadeIn } from "@/components/FadeIn";
 import { formatDate } from "@/lib/format";
-import { fetchUpNext, type UpNextEpisode } from "@/lib/up-next/actions";
+import { fetchUpNext, type UpNextEpisode, type UpNextPage } from "@/lib/up-next/actions";
+import { groupDrops, nextCursorId } from "@/lib/up-next/groups";
 import { type Filters } from "@/lib/filters";
-import { FEED_SEED, PAGE_STEP } from "@/lib/paging";
+import { PAGE_STEP } from "@/lib/paging";
+import { UpNextGroup } from "./UpNextGroup";
 import { DateLine, UpNextRow } from "./UpNextRow";
 
 /**
  * The bidirectional feed: the unwatched past grows upwards, the scheduled
  * future downwards, split by an amber Today line that starts a bit above the
- * middle of the screen. Rows arrive through keyset-paginated server actions.
+ * middle of the screen. Rows arrive through keyset-paginated server actions,
+ * and what one season put out on one day is drawn as one card (UpNextGroup).
  *
  * The two directions load differently, and the asymmetry is the point.
  * Downwards a sentinel auto-loads: appending never moves content above it,
@@ -29,14 +32,14 @@ import { DateLine, UpNextRow } from "./UpNextRow";
  */
 export function UpNextFeed({
   today,
-  initialPast,
-  initialFuture,
+  past: seedPast,
+  future: seedFuture,
   synopsisMode,
   filters,
 }: {
   today: string;
-  initialPast: UpNextEpisode[];
-  initialFuture: UpNextEpisode[];
+  past: UpNextPage;
+  future: UpNextPage;
   synopsisMode: string;
   /**
    * Must match the filters the seed pages were fetched with — the later
@@ -49,10 +52,10 @@ export function UpNextFeed({
 }) {
   // past is newest-first (as fetched); rendered reversed so time reads
   // downwards. future is soonest-first and renders as-is.
-  const [past, setPast] = useState(initialPast);
-  const [future, setFuture] = useState(initialFuture);
-  const [hasMorePast, setHasMorePast] = useState(initialPast.length === FEED_SEED);
-  const [hasMoreFuture, setHasMoreFuture] = useState(initialFuture.length === FEED_SEED);
+  const [past, setPast] = useState(seedPast.episodes);
+  const [future, setFuture] = useState(seedFuture.episodes);
+  const [hasMorePast, setHasMorePast] = useState(seedPast.hasMore);
+  const [hasMoreFuture, setHasMoreFuture] = useState(seedFuture.hasMore);
   const [loadingPast, setLoadingPast] = useState(false);
   const [loadingFuture, setLoadingFuture] = useState(false);
 
@@ -87,17 +90,22 @@ export function UpNextFeed({
     setLoadingPast(true);
     try {
       const cursor = past[past.length - 1];
-      const page = cursor
-        ? await fetchUpNext(true, cursor.aired, cursor.episode_id, PAGE_STEP, filters)
-        : [];
+      if (!cursor) return;
+      const page = await fetchUpNext(
+        true,
+        cursor.aired,
+        nextCursorId(true, cursor),
+        PAGE_STEP,
+        filters
+      );
       // Remember how tall the list is now: the layout effect below restores
       // the viewport by however much the prepended rows add, so the rows on
       // screen hold still and the older ones stack above, ready to scroll
       // into. Reliable because this only ever runs from a button tap — the
       // viewport is at a standstill.
       pendingScrollFix.current = containerRef.current?.offsetHeight ?? null;
-      setPast((rows) => [...rows, ...page]);
-      setHasMorePast(page.length === PAGE_STEP);
+      setPast((rows) => [...rows, ...page.episodes]);
+      setHasMorePast(page.hasMore);
     } finally {
       setLoadingPast(false);
       busy.current = false;
@@ -110,11 +118,16 @@ export function UpNextFeed({
     setLoadingFuture(true);
     try {
       const cursor = future[future.length - 1];
-      const page = cursor
-        ? await fetchUpNext(false, cursor.aired, cursor.episode_id + 1, PAGE_STEP, filters)
-        : [];
-      setFuture((rows) => [...rows, ...page]);
-      setHasMoreFuture(page.length === PAGE_STEP);
+      if (!cursor) return;
+      const page = await fetchUpNext(
+        false,
+        cursor.aired,
+        nextCursorId(false, cursor),
+        PAGE_STEP,
+        filters
+      );
+      setFuture((rows) => [...rows, ...page.episodes]);
+      setHasMoreFuture(page.hasMore);
     } finally {
       setLoadingFuture(false);
       busy.current = false;
@@ -173,7 +186,19 @@ export function UpNextFeed({
   // Chronological top to bottom: oldest unwatched first, Today, then the
   // schedule. Date lines appear when the date changes; episodes airing today
   // sit directly beneath the Today line without repeating it.
-  const chronologicalPast = [...past].reverse();
+  // Grouped as fetched, then turned around, so that a card keeps its first
+  // episode in fetch order — its key — if a later page adds to it.
+  const pastCards = groupDrops(past).reverse();
+  const futureCards = groupDrops(future);
+  const seedPastCards = groupDrops(seedPast.episodes).length;
+  const seedFutureCards = groupDrops(seedFuture.episodes).length;
+
+  const card = (episodes: UpNextEpisode[], aired: boolean) =>
+    episodes.length === 1 ? (
+      <UpNextRow episode={episodes[0]} aired={aired} synopsisMode={synopsisMode} />
+    ) : (
+      <UpNextGroup episodes={episodes} aired={aired} synopsisMode={synopsisMode} />
+    );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -200,20 +225,21 @@ export function UpNextFeed({
         </Flex>
 
         <Flex direction="column" gap="2">
-          {chronologicalPast.map((episode, index) => {
-            const distance = chronologicalPast.length - index;
+          {pastCards.map((episodes, index) => {
+            const distance = pastCards.length - index;
+            const { aired, episode_id } = episodes[0];
             return (
               <FeedRow
-                key={episode.episode_id}
+                key={episode_id}
                 distance={distance}
                 drift={-8}
-                entrance={distance <= initialPast.length}
+                entrance={distance <= seedPastCards}
               >
-                {(index === 0 ||
-                  chronologicalPast[index - 1].aired !== episode.aired) && (
-                  <DateLine label={formatDate(episode.aired)} />
+                {(index === 0 || pastCards[index - 1][0].aired !== aired) && (
+                  <DateLine label={formatDate(aired)} />
                 )}
-                <UpNextRow episode={episode} aired synopsisMode={synopsisMode} />
+                {/* Chronological inside the card too. */}
+                {card([...episodes].reverse(), true)}
               </FeedRow>
             );
           })}
@@ -228,20 +254,23 @@ export function UpNextFeed({
             </motion.div>
           </div>
 
-          {future.map((episode, index) => (
-            <FeedRow
-              key={episode.episode_id}
-              distance={index + 1}
-              drift={8}
-              entrance={index < initialFuture.length}
-            >
-              {episode.aired !== today &&
-                (index === 0 || future[index - 1].aired !== episode.aired) && (
-                  <DateLine label={formatDate(episode.aired)} />
-                )}
-              <UpNextRow episode={episode} aired={episode.aired <= today} synopsisMode={synopsisMode} />
-            </FeedRow>
-          ))}
+          {futureCards.map((episodes, index) => {
+            const { aired, episode_id } = episodes[0];
+            return (
+              <FeedRow
+                key={episode_id}
+                distance={index + 1}
+                drift={8}
+                entrance={index < seedFutureCards}
+              >
+                {aired !== today &&
+                  (index === 0 || futureCards[index - 1][0].aired !== aired) && (
+                    <DateLine label={formatDate(aired)} />
+                  )}
+                {card(episodes, aired <= today)}
+              </FeedRow>
+            );
+          })}
         </Flex>
 
         {(loadingFuture || !hasMoreFuture) && (
