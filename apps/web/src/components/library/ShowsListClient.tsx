@@ -78,8 +78,7 @@ export function ShowsListClient({
   const empty = rows.length === 0;
   const items = empty
     ? // The empty state is a pseudo-row in the same list as the shows, but
-      // crossing between it and results remounts the list (see remountOn
-      // below): diffing against a message is churn, not continuity.
+      // crossing between the two animates like any other change.
       [
         {
           id: "empty",
@@ -130,20 +129,12 @@ export function ShowsListClient({
   return (
     <Flex direction="column">
       {/* Keyed on the tab (so shows never cross-animate into movies) and on
-          the sort — a reorder moves every row at once, which reads better
-          as a fresh entrance than as rows teleporting through each other's
-          clip boxes. Deliberately NOT keyed on the filters: the instance
-          surviving a filter change is what lets AnimatedRows animate the
-          difference — dropped rows collapse away, survivors keep their
-          place, returning rows expand back in. The single-choice facets go
-          in remountOn instead: only a change touching "All" produces
-          overlapping lists worth diffing. Emptiness rides along for the
-          same reason — results and the empty-state card are disjoint, so
-          narrowing to nothing (or back out of it) swaps cleanly instead of
-          collapsing rows around an expanding message. */}
+          the sort: a new order is a new list, so it replays the entrance
+          instead of sending rows through each other. Deliberately NOT keyed
+          on the filters: the instance surviving a filter change is what lets
+          AnimatedRows animate the difference. */}
       <AnimatedRows
         key={`shows:${sort.key}:${sort.ascending}`}
-        remountOn={[filters.status, filters.following, filters.behind, empty]}
         rows={items}
       />
       {loading && (

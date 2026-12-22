@@ -105,7 +105,9 @@ and it is the list tvchecker was actually used for.
 ## Phase 2 — See (analytics)
 
 - [ ] Total watch time (all-time / per year)
-- [ ] Era heatmap (decade × genre)
+- [x] Release barcode on the library's ticket-stub header — 2026-12-22
+- [ ] Era heatmap (decade × genre) on a new Stats page, linked from the
+      barcode; each square opens into the titles behind it
 - [ ] Watch activity timeline
 - [ ] Most-watched actors / directors / genres
 - [x] Data export (JSON download) — doubles as the GDPR export. Shipped

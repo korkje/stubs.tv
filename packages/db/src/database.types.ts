@@ -808,6 +808,14 @@ export type Database = {
       }
       rederive_providers: { Args: { p_user_id: string }; Returns: undefined }
       regenerate_calendar_token: { Args: never; Returns: string }
+      release_timeline: {
+        Args: { p_bars?: number }
+        Returns: {
+          from_date: string
+          minutes: number
+          to_date: string
+        }[]
+      }
       remove_email_login: { Args: never; Returns: undefined }
       resolve_entities: {
         Args: {

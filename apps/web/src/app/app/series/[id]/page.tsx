@@ -19,7 +19,7 @@ import { SeasonTabs } from "@/components/tracking/SeasonTabs";
 import { StaggerIn } from "@/components/StaggerIn";
 import { Poster } from "@/components/Poster";
 import { Stat } from "@/components/Stat";
-import { TimeFigure } from "@/components/TimeStat";
+import { TimeFigure } from "@/components/TimeFigure";
 import { BulkMarkButtons } from "@/components/tracking/BulkMarkButtons";
 import { EpisodeRow } from "@/components/tracking/EpisodeRow";
 import { FollowButton } from "@/components/tracking/FollowButton";

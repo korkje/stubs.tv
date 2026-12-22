@@ -180,7 +180,13 @@ All computed with SQL over `watches` joined to metadata:
 - **Total watch time**: `SUM(runtime_min)` over watches.
 - **Era heatmap**: bucket by `date_trunc('decade', aired/released)` ×
   `unnest(genres)`, count or sum runtime.
-- **Activity over time**: bucket `watched_at`.
+- **Release timeline** (`release_timeline()`, the barcode on the library's
+  stub): runtime over release dates, in equal slices from the user's earliest
+  title to their newest.
+- **Activity over time**: bucket `watched_at` — with care. It is when a title
+  was *marked*: bulk marks leave it null, and catching up on old episodes (or
+  a bulk mark inside a TV Time export) lands on one moment. That is why the
+  stub uses release dates.
 - **Per-show progress**: episodes watched vs. episodes aired.
 
 If aggregates get slow at scale: materialized views or per-user rollup tables,

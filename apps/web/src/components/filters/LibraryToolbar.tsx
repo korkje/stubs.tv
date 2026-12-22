@@ -37,7 +37,7 @@ import { Collapse } from "@/components/Collapse";
 import { FilterControls, ratingLabel, runtimeLabel } from "./FilterControls";
 
 /** How long typing settles before it becomes a navigation. */
-const SEARCH_DEBOUNCE_MS = 500;
+const SEARCH_DEBOUNCE_MS = 250;
 
 /**
  * Search, filters and sort for the library, sitting below the tab bar.

@@ -39,21 +39,17 @@ touching this code. What the rework settled:
   "highest rated, alphabetical within ties" on its own.
 - **Filter changes animate the list difference.** The rows wrapper is not
   keyed on the filters, so AnimatedRows keeps its instance across the
-  navigation: dropped rows collapse away, survivors keep their place,
-  returning rows expand back in — instead of the whole list re-entering.
-  The empty state is a row of the same list, so narrowing to nothing is
-  the same choreography. Two traps made this hard-won, recorded in
-  AnimatedRows itself: rows must carry identity as an **explicit id prop,
-  not a React key** (keys survive SSR but arrive stripped to positions in
-  the RSC payload of a soft navigation, which made every surviving row
-  exit over its own replacement), and a departed row's id must be
-  **forgotten when it leaves** so its return animates instead of popping
-  in at full height. Sort changes still remount deliberately — a reorder
-  moves every row at once, which reads better as a fresh entrance. So does
-  a single-choice facet switching between two non-null values (`remountOn`
-  in AnimatedRows): "Ended" → "Ongoing" produces disjoint lists, and
-  diffing those is all churn. The diff is reserved for changes touching
-  "All", where one list contains the other.
+  navigation and animates what changed. Reworked 2026-12-22: rows used to
+  collapse and expand their height, which moved every survivor by the sum of
+  the gaps above it, up to 10,000px/s for a row far down the list. The
+  layout now jumps to its final state and only transforms and opacity
+  animate: moves of up to about two rows glide, longer ones crossfade,
+  departures and arrivals fade in place. That also retired `remountOn`, the
+  special case for disjoint lists. Still true from the first version: rows
+  must carry identity as an **explicit id prop, not a React key** (keys
+  survive SSR but arrive stripped to positions in the RSC payload of a soft
+  navigation), and sort changes remount deliberately, because a new order
+  reads better as a fresh entrance.
 - **The feed's prepend compensation must be the only compensation.** The
   browser's own scroll anchoring corrects an insertion above the viewport
   by itself, and the feed's manual `scrollBy` cannot see that it did — both

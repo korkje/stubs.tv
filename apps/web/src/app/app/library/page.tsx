@@ -20,7 +20,7 @@ import {
 import { FadeIn } from "@/components/FadeIn";
 import { LibraryToolbar } from "@/components/filters/LibraryToolbar";
 import { LibraryCountsProvider } from "@/components/library/LibraryCounts";
-import { LibraryTotals } from "@/components/library/LibraryTotals";
+import { LibraryStub } from "@/components/library/LibraryStub";
 import { LibraryTabs } from "@/components/library/LibraryTabs";
 import { ShowsList } from "@/components/library/ShowsList";
 import { MoviesList } from "@/components/library/MoviesList";
@@ -55,11 +55,12 @@ export default async function LibraryPage({
 
   // The shows count matches the list's membership rule: followed or with
   // watched episodes (series_progress carries exactly those rows).
-  const [totalsResult, showCountResult] = await Promise.all([
+  const [totalsResult, showCountResult, timelineResult] = await Promise.all([
     supabase.from("watch_totals").select("*").maybeSingle(),
     supabase
       .from("series_progress")
       .select("*", { count: "exact", head: true }),
+    supabase.rpc("release_timeline"),
   ]);
   // Unchecked, a failure here renders as "no history" — the same lie in a
   // different place as an unchecked list query rendering as "no matches".
@@ -67,6 +68,8 @@ export default async function LibraryPage({
     throw new Error(`Could not load the watch totals: ${totalsResult.error.message}`);
   if (showCountResult.error)
     throw new Error(`Could not count the shows: ${showCountResult.error.message}`);
+  if (timelineResult.error)
+    throw new Error(`Could not load the release timeline: ${timelineResult.error.message}`);
   const totals = totalsResult.data;
   const showCount = showCountResult.count;
   const movieCount = totals?.movies_seen ?? 0;
@@ -82,17 +85,17 @@ export default async function LibraryPage({
         </VisuallyHidden>
 
         {/* The provider spans the totals, the tabs and the lists: the lists
-            report changes, the tabs show the moving counts, and the totals
-            row rolls its minutes when a movie is un/marked below. */}
+            report changes, the tabs show the moving counts, and the stub
+            rolls its minutes when a movie is un/marked below. */}
         <LibraryCountsProvider
           shows={showCount ?? 0}
           movies={movieCount}
           episodeMinutes={totals?.episode_minutes ?? 0}
           movieMinutes={totals?.movie_minutes ?? 0}
         >
-        {/* The counts live in the tabs; the stats row keeps what the tabs
+        {/* The counts live in the tabs; the stub keeps what the tabs
             cannot say — time. */}
-        {hasHistory && <LibraryTotals />}
+        {hasHistory && <LibraryStub timeline={timelineResult.data} />}
 
         <LibraryTabs movies={movies} />
 

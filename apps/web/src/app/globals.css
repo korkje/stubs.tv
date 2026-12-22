@@ -215,7 +215,7 @@ body:has([data-pending]) footer {
   display: inline;
 }
 
-/* The unit letters in watch-time figures (TimeStat) sit quieter than the
+/* The unit letters in watch-time figures (TimeFigure) sit quieter than the
    digits. NumberFlow renders the suffix inside its custom element — where
    it rides the width animation — so styling reaches it through the part. */
 .time-stat number-flow-react::part(suffix) {
@@ -231,4 +231,166 @@ body:has([data-pending]) footer {
    dropped. (font-variant-numeric inherits into the shadow DOM.) */
 number-flow-react {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The entrance of a list's first rows (AnimatedRows). CSS rather than script
+ * so it runs from the first paint of the server's HTML: started at hydration,
+ * rows already on screen would blink out and fade back in.
+ */
+.row-enter {
+  animation: row-enter 0.2s ease-out backwards;
+}
+
+@keyframes row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-enter {
+    animation-name: row-fade;
+  }
+}
+
+@keyframes row-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The library's header: the brand's ticket at full size (LibraryStub), the
+ * total on the ticket and the release barcode on the part you tear off.
+ *
+ * On phones the ticket stands upright and tears across the middle; from
+ * 768px it lies down and tears along the side. Each half cuts its own share
+ * of the tear — a notch at both ends and half of every hole between — so the
+ * page shows through on any background, and the two layouts differ only in
+ * which edge is cut. Masks intersect: a point shows where every layer does.
+ */
+.ticket {
+  --notch: 10px;
+  --hole: 3px;
+  --hole-gap: 14px;
+  display: grid;
+}
+
+.ticket > * {
+  min-width: 0;
+  mask-composite: intersect;
+}
+
+.ticket-body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--gray-4);
+  border-radius: var(--radius-5) var(--radius-5) 0 0;
+}
+
+.ticket-stub {
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  background: var(--accent-9);
+  color: var(--accent-contrast);
+  border-radius: 0 0 var(--radius-5) var(--radius-5);
+}
+
+.ticket-body:not(:only-child) {
+  mask-image:
+    radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 50% 100%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+  mask-size: auto, auto, var(--hole-gap) 100%;
+  mask-position: 0 0, 0 0, 50% 0;
+}
+
+.ticket-stub {
+  mask-image:
+    radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 50% 0, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+  mask-size: auto, auto, var(--hole-gap) 100%;
+  mask-position: 0 0, 0 0, 50% 0;
+}
+
+/* Nothing dated to draw: a ticket with no stub, whole on every side. */
+.ticket-body:only-child {
+  border-radius: var(--radius-5);
+}
+
+.barcode {
+  display: flex;
+  height: 56px;
+  /* A finger dragged along it reads the bars; up and down still scrolls. */
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+/* Capped, so a library days old is a few thin bars and not one black slab. */
+.barcode > * {
+  flex: 1;
+  max-width: 10px;
+  display: flex;
+  align-items: flex-end;
+  padding-right: 1px;
+}
+
+.barcode > * > * {
+  width: 100%;
+  background: currentColor;
+}
+
+@media (min-width: 768px) {
+  .ticket {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+
+  .ticket:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-body {
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .ticket-body:not(:only-child) {
+    border-radius: var(--radius-5) 0 0 var(--radius-5);
+    mask-image:
+      radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 100% 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+    mask-size: auto, auto, 100% var(--hole-gap);
+    mask-position: 0 0, 0 0, 0 50%;
+  }
+
+  .ticket-stub {
+    padding: var(--space-4) var(--space-5);
+    display: grid;
+    align-content: center;
+    border-radius: 0 var(--radius-5) var(--radius-5) 0;
+    mask-image:
+      radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 0 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+    mask-size: auto, auto, 100% var(--hole-gap);
+    mask-position: 0 0, 0 0, 0 50%;
+  }
+
+  .barcode {
+    height: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barcode > * > * {
+    animation: bar-grow 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    transform-origin: bottom;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
 }
