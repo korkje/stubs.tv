@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Flex, Link, Select } from "@radix-ui/themes";
 
 /**
@@ -70,13 +70,21 @@ const COMMON_ZONES = [
   "Pacific/Auckland",
 ];
 
+const noChanges = () => () => {};
+
 /**
  * Time zone picker. The value rides in a hidden input so the surrounding
  * plain form can submit it.
  */
 export function TimezoneField({ initial }: { initial: string }) {
   const [value, setValue] = useState(initial || "UTC");
-  const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // Empty until hydrated: the server only knows its own zone, and rendering
+  // with that one makes the markup differ from the browser's.
+  const deviceZone = useSyncExternalStore(
+    noChanges,
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => ""
+  );
 
   const zones = [
     ...new Set(["UTC", deviceZone, initial, ...COMMON_ZONES].filter(Boolean)),
