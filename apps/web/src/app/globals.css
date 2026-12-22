@@ -248,6 +248,39 @@ body:has([data-pending]) footer {
   overflow: hidden;
 }
 
+/*
+ * The part of a feed card that opens it (UpNextGroup): a button laid out like
+ * the row it stands in for.
+ */
+.card-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.card-toggle:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 2px;
+  border-radius: var(--radius-3);
+}
+
+.card-toggle-chevron {
+  transition: transform 0.25s ease-out;
+}
+
+.card-toggle[aria-expanded="true"] .card-toggle-chevron {
+  transform: rotate(180deg);
+}
+
 /* Hairlines between settings topics, across the form that groups some. */
 .settings-section + .settings-section,
 form + .settings-section {

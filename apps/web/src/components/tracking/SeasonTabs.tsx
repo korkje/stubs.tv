@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Box, Spinner, TabNav } from "@radix-ui/themes";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CheckIcon } from "@radix-ui/react-icons";
+import { Box, Spinner, TabNav, VisuallyHidden } from "@radix-ui/themes";
 import { MotionConfig, motion } from "motion/react";
 
 /**
@@ -23,11 +24,21 @@ export function SeasonTabs({
   tabs,
   active,
 }: {
-  tabs: { number: number; label: string; href: string }[];
+  /** `done`: every episode seen, so the tab gets a tick. */
+  tabs: { number: number; label: string; href: string; done: boolean }[];
   active: number;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+
+  // A bare URL opens on the season the user left off in, and that answer
+  // changes the moment they mark its last episode. Pin it in the URL, or the
+  // re-render after that mark would swap the season out from under them.
+  const pinned = useSearchParams().has("season");
+  const activeHref = tabs.find((tab) => tab.number === active)?.href;
+  useEffect(() => {
+    if (!pinned && activeHref) window.history.replaceState(null, "", activeHref);
+  }, [pinned, activeHref]);
 
   // Keep the active tab in view: a deep link to season 23 must not land on a
   // row scrolled to season 1. The scrollable element is TabNav's internal
@@ -66,6 +77,15 @@ export function SeasonTabs({
           <TabNav.Link asChild key={tab.number} active={tab.number === active}>
             <Link href={tab.href} onClick={navigate(tab.href)}>
               {tab.label}
+              {tab.done && (
+                <>
+                  <CheckIcon
+                    aria-hidden
+                    style={{ marginLeft: "var(--space-1)", color: "var(--accent-a11)" }}
+                  />
+                  <VisuallyHidden>, all seen</VisuallyHidden>
+                </>
+              )}
             </Link>
           </TabNav.Link>
         ))}

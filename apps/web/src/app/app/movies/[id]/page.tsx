@@ -8,7 +8,7 @@ import { Overview } from "@/components/Overview";
 import { Poster } from "@/components/Poster";
 import { RatingSelect } from "@/components/tracking/RatingSelect";
 import { SeenToggleButton } from "@/components/tracking/SeenToggleButton";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatRuntime } from "@/lib/format";
 
 export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -55,7 +55,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
               </Text>
               {movie.runtime_min && (
                 <Text size="2" color="gray">
-                  {movie.runtime_min}m
+                  {formatRuntime(movie.runtime_min)}
                 </Text>
               )}
               {movie.genres.map((genre) => (

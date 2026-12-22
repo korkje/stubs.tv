@@ -18,7 +18,8 @@ export const PAGE_STEP = 10;
 
 /**
  * The feed opens in two directions at once, so its seed is PAGE_SEED split
- * across them — the first render still carries 20 rows in total, the same
- * budget as every other list.
+ * across them — the first render still carries 20 cards in total, the same
+ * budget as every other list. A card can hold a whole season, but renders its
+ * episodes only once opened.
  */
 export const FEED_SEED = PAGE_SEED / 2;

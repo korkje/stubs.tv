@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { nextCursorId, takeCards } from "./groups";
 import { SHOW_RUNTIME, ratingBounds, runtimeBounds, type Filters } from "@/lib/filters";
 
 export interface UpNextEpisode {
@@ -22,6 +23,18 @@ export interface UpNextEpisode {
   watched: boolean;
 }
 
+export interface UpNextPage {
+  episodes: UpNextEpisode[];
+  hasMore: boolean;
+}
+
+/** Episodes per query. Covers a page of cards unless it holds a big drop. */
+const BATCH = 40;
+
+/** Where a page ends even in the middle of a card: ten back-to-back drops of
+ *  a daily show should not turn into one endless request. */
+const MAX_EPISODES = 400;
+
 /**
  * One keyset page of the up-next feed. `before` walks into the past
  * (newest first), otherwise into the future (soonest first); the cursor is
@@ -31,34 +44,53 @@ export interface UpNextEpisode {
  * Filters only narrow the candidate set the cursor walks — the keyset order
  * is the feed's identity and is never up for negotiation, which is also why
  * the feed takes no sort.
+ *
+ * `cards` counts what the feed draws, not episodes: a season dropped in one
+ * day is one card (groups.ts), and it always arrives whole, so its episode
+ * count and its mark-all button are never about half of it.
  */
 export async function fetchUpNext(
   before: boolean,
   cursorAired: string,
   cursorId: number,
-  limit = 20,
+  cards: number,
   filters?: Filters
-): Promise<UpNextEpisode[]> {
+): Promise<UpNextPage> {
   const supabase = await createClient();
   const rating = ratingBounds(filters?.rating ?? null);
   const runtime = runtimeBounds(filters?.runtime ?? null, SHOW_RUNTIME.max);
 
-  const { data, error } = await supabase.rpc("up_next", {
-    p_before: before,
-    p_aired: cursorAired,
-    p_id: cursorId,
-    p_limit: limit,
-    p_include_watched: filters?.includeWatched ?? false,
-    // Null means "no bound" throughout, which is what an untouched facet is.
-    // Still an array at the SQL boundary; the function predates the
-    // single-select control and = any() costs nothing.
-    p_status: filters?.status ? [filters.status] : undefined,
-    p_rating_min: rating.min ?? undefined,
-    p_rating_max: rating.max ?? undefined,
-    p_runtime_min: runtime.min ?? undefined,
-    p_runtime_max: runtime.max ?? undefined,
-  });
+  const episodes: UpNextEpisode[] = [];
+  let aired = cursorAired;
+  let id = cursorId;
 
-  if (error) throw new Error(`Could not load the feed: ${error.message}`);
-  return (data ?? []) as UpNextEpisode[];
+  while (true) {
+    const { data, error } = await supabase.rpc("up_next", {
+      p_before: before,
+      p_aired: aired,
+      p_id: id,
+      p_limit: BATCH,
+      p_include_watched: filters?.includeWatched ?? false,
+      // Null means "no bound" throughout, which is what an untouched facet is.
+      // Still an array at the SQL boundary; the function predates the
+      // single-select control and = any() costs nothing.
+      p_status: filters?.status ? [filters.status] : undefined,
+      p_rating_min: rating.min ?? undefined,
+      p_rating_max: rating.max ?? undefined,
+      p_runtime_min: runtime.min ?? undefined,
+      p_runtime_max: runtime.max ?? undefined,
+    });
+
+    if (error) throw new Error(`Could not load the feed: ${error.message}`);
+    const batch = (data ?? []) as UpNextEpisode[];
+    episodes.push(...batch);
+
+    const page = takeCards(episodes, cards, batch.length < BATCH);
+    if (page) return page;
+    if (episodes.length >= MAX_EPISODES) return { episodes, hasMore: true };
+
+    const last = episodes[episodes.length - 1];
+    aired = last.aired;
+    id = nextCursorId(before, last);
+  }
 }
