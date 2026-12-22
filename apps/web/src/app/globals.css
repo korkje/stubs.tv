@@ -482,6 +482,52 @@ body:has([data-pending]) footer {
   background: var(--accent-9);
 }
 
+/* A genre that hasn't arrived. */
+.eras-word {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-1);
+  background: var(--gray-a3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The light is a layer that only changes opacity, so a whole grid of them
+     costs next to nothing. Backwards by default: dark until its turn. */
+  .eras-loading .eras-cell::after {
+    content: "";
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent-9);
+    opacity: 0;
+    animation: eras-wave 1.8s ease-in-out infinite;
+    animation-delay: calc(0.3s + var(--eras-step) * 70ms);
+  }
+
+  .eras-arrive a.eras-cell {
+    animation: eras-light 0.45s ease-out backwards;
+    animation-delay: calc(var(--eras-step) * 45ms);
+  }
+}
+
+@keyframes eras-wave {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+  25% {
+    opacity: calc(var(--eras-glow) * 0.6);
+  }
+}
+
+@keyframes eras-light {
+  from {
+    background: var(--gray-a2);
+    color: transparent;
+  }
+}
+
 @media (hover: hover) {
   a.eras-label:hover {
     color: var(--gray-12);
