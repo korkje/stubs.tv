@@ -178,8 +178,10 @@ way in.
 All computed with SQL over `watches` joined to metadata:
 
 - **Total watch time**: `SUM(runtime_min)` over watches.
-- **Era heatmap**: bucket by `date_trunc('decade', aired/released)` ×
-  `unnest(genres)`, count or sum runtime.
+- **Era heatmap** (`release_eras()`, the Stats page): runtime by release
+  decade × `unnest(genres)`, a title counting in full under each of its
+  genres. `release_era_titles()` lists what is behind a square, a genre or a
+  decade. Both read the `watched_releases` view, so they cannot disagree.
 - **Release timeline** (`release_timeline()`, the barcode on the library's
   stub): runtime over release dates, in equal slices from the user's earliest
   title to their newest.

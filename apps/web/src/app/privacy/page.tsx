@@ -71,6 +71,8 @@ export default function PrivacyPage() {
         <Text size="3" color="gray">
           One kind: the session cookie that keeps you signed in. Strictly
           necessary, nothing to consent to, so there is no cookie banner.
+          Your browser also keeps your theme and your last few searches. Those
+          stay on your device, and signing out clears the searches.
         </Text>
 
         <Heading size="4">Your rights</Heading>

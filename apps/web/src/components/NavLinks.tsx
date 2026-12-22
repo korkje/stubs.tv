@@ -11,6 +11,11 @@ const LINKS = [
     label: "Library",
     isActive: (path: string) => path.startsWith("/app/library"),
   },
+  {
+    href: "/app/stats",
+    label: "Stats",
+    isActive: (path: string) => path.startsWith("/app/stats"),
+  },
 ];
 
 /**

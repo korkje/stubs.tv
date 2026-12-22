@@ -28,20 +28,31 @@ export function UpNextGroup({
 }) {
   const [open, setOpen] = useState(false);
   // Only what was toggled here; the rest is as the rows arrived.
-  const [toggled, setToggled] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const [toggled, setToggled] = useState<ReadonlyMap<number, boolean>>(
+    new Map()
+  );
   const isSeen = (episode: UpNextEpisode) =>
     toggled.get(episode.episode_id) ?? episode.watched;
   const toggle = (rows: { id: number; seen: boolean }[]) =>
-    setToggled((map) => new Map([...map, ...rows.map((row) => [row.id, row.seen] as const)]));
+    setToggled(
+      (map) =>
+        new Map([...map, ...rows.map((row) => [row.id, row.seen] as const)])
+    );
 
   const first = episodes[0];
-  const season = first.season_number === 0 ? "Specials" : `Season ${first.season_number}`;
+  const season =
+    first.season_number === 0 ? "Specials" : `Season ${first.season_number}`;
   const seenCount = episodes.filter(isSeen).length;
   const allSeen = seenCount === episodes.length;
-  const minutes = episodes.reduce((sum, episode) => sum + (episode.runtime_min ?? 0), 0);
+  const minutes = episodes.reduce(
+    (sum, episode) => sum + (episode.runtime_min ?? 0),
+    0
+  );
 
   // The eye marks what is left, and unmarks only when nothing is.
-  const targets = allSeen ? episodes : episodes.filter((episode) => !isSeen(episode));
+  const targets = allSeen
+    ? episodes
+    : episodes.filter((episode) => !isSeen(episode));
 
   return (
     <Card>
@@ -81,7 +92,9 @@ export function UpNextGroup({
               label={`${first.series_name} ${season}, ${episodes.length} episodes`}
               seen={allSeen}
               onChange={(seen) =>
-                toggle(targets.map((episode) => ({ id: episode.episode_id, seen })))
+                toggle(
+                  targets.map((episode) => ({ id: episode.episode_id, seen }))
+                )
               }
               save={(seen) =>
                 setEpisodesSeen(
@@ -122,24 +135,41 @@ export function UpNextGroup({
                         >
                           {code}
                         </Text>
-                        <Text size="2">{episode.episode_name ?? "Untitled"}</Text>
+                        <Text size="2">
+                          {episode.episode_name ?? "Untitled"}
+                        </Text>
                       </Flex>
                       {episode.overview && synopsisMode === "show" && (
-                        <Text as="div" size="1" color="gray" mt="1" className="clamp-2-lines">
+                        <Text
+                          as="div"
+                          size="1"
+                          color="gray"
+                          mt="1"
+                          className="clamp-2-lines"
+                        >
                           {episode.overview}
                         </Text>
                       )}
                       {episode.overview && synopsisMode === "scramble" && (
-                        <ScrambleReveal text={episode.overview} revealed={seen} />
+                        <ScrambleReveal
+                          text={episode.overview}
+                          revealed={seen}
+                        />
                       )}
                     </Link>
                   </Box>
                   {aired && (
-                    <Flex align="center" flexShrink="0" height="var(--line-height-2)">
+                    <Flex
+                      align="center"
+                      flexShrink="0"
+                      height="var(--line-height-2)"
+                    >
                       <SeenToggle
                         label={`${episode.series_name} ${code}`}
                         seen={seen}
-                        onChange={(next) => toggle([{ id: episode.episode_id, seen: next }])}
+                        onChange={(next) =>
+                          toggle([{ id: episode.episode_id, seen: next }])
+                        }
                         save={saveEpisode(episode.episode_id)}
                       />
                     </Flex>

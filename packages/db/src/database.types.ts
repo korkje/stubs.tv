@@ -785,6 +785,19 @@ export type Database = {
           },
         ]
       }
+      watched_releases: {
+        Row: {
+          decade: number | null
+          genres: string[] | null
+          kind: string | null
+          name: string | null
+          poster_url: string | null
+          runtime_min: number | null
+          title_id: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       calendar_feed: { Args: { p_token: string }; Returns: Json }
@@ -808,6 +821,25 @@ export type Database = {
       }
       rederive_providers: { Args: { p_user_id: string }; Returns: undefined }
       regenerate_calendar_token: { Args: never; Returns: string }
+      release_era_titles: {
+        Args: { p_decade?: number; p_genre?: string }
+        Returns: {
+          episodes: number
+          kind: string
+          minutes: number
+          name: string
+          poster_url: string
+          title_id: number
+        }[]
+      }
+      release_eras: {
+        Args: never
+        Returns: {
+          decade: number
+          genre: string
+          minutes: number
+        }[]
+      }
       release_timeline: {
         Args: { p_bars?: number }
         Returns: {

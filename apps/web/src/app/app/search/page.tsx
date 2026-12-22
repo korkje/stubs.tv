@@ -8,6 +8,7 @@ import {
   VisuallyHidden,
 } from "@radix-ui/themes";
 import { Suspense } from "react";
+import { RecentSearches, RememberSearch } from "@/components/RecentSearches";
 import { DelayedSpinner } from "@/components/DelayedSpinner";
 import { FadeIn } from "@/components/FadeIn";
 import { createClient } from "@/lib/supabase/server";
@@ -45,11 +46,7 @@ export default async function SearchPage({
             <Results query={query} />
           </Suspense>
         ) : (
-          <Text size="2" color="gray">
-            Everything on TheTVDB is here — series, one-off specials and
-            movies. Find something to follow, or to add to what you have
-            already watched.
-          </Text>
+          <RecentSearches />
         )}
       </Flex>
       </FadeIn>
@@ -132,6 +129,7 @@ async function Results({ query }: { query: string }) {
   // lazily revealing rows that are already fetched would be pacing theatre.
   return (
     <Flex direction="column">
+      <RememberSearch query={query} />
       {/* Keyed on the query so a new result set mounts fresh and staggers
           in, instead of cross-animating against the old rows. */}
       <AnimatedRows

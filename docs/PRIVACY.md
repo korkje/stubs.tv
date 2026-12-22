@@ -46,4 +46,7 @@ no user identifiers.
       reauth, Polar-failure fallback, full cascade verified row-by-row)
 - [x] Cookie situation: strictly necessary only — verified 2026-08-20 on a
       signed-in page: one `sb-*-auth-token` cookie, empty localStorage. No
-      cookie banner required, and the privacy page says so
+      cookie banner required, and the privacy page says so. Since 2026-12-22
+      localStorage holds the last eight searches (`stubs.recent-searches`):
+      device-only, clearable on the search page, and cleared on sign-out and
+      on every sign-in page

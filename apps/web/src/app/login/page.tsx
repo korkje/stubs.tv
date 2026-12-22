@@ -3,13 +3,11 @@ import { redirect } from "next/navigation";
 import {
   Button,
   Callout,
-  Card,
-  Container,
   Flex,
-  Heading,
   Text,
   Link as RadixLink,
 } from "@radix-ui/themes";
+import { AuthPage } from "@/components/auth/AuthPage";
 import { AuthEmailField } from "@/components/auth/AuthEmailField";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -39,71 +37,73 @@ export default async function LoginPage({
   if (user) redirect(next ?? "/app");
 
   return (
-    <Container size="1" px="4">
-      <Flex direction="column" gap="4" py="9">
-        <Heading size="6">Sign in to stubs.tv</Heading>
-
-        {error && (
-          <Callout.Root color="red">
-            <Callout.Text>{error}</Callout.Text>
-          </Callout.Root>
-        )}
-
-        {deleted && (
-          <Callout.Root color="green">
-            <Callout.Text>
-              Your account and all its data have been deleted. Thanks for
-              giving stubs.tv a try.
-            </Callout.Text>
-          </Callout.Root>
-        )}
-
-        <Card>
-          <Flex direction="column" gap="3">
-            <OAuthButtons providers={enabledProviders()} next={next} />
-            <form>
-              {next && <input type="hidden" name="next" value={next} />}
-              <Flex direction="column" gap="3">
-                <label>
-                  <Text as="div" size="2" mb="1" weight="medium">
-                    Email
-                  </Text>
-                  {/* Shared with signup/forgot-password so a typed address
-                      survives hopping between them. */}
-                  <AuthEmailField />
-                </label>
-                <label>
-                  <Text as="div" size="2" mb="1" weight="medium">
-                    Password
-                  </Text>
-                  <PasswordField autoComplete="current-password" />
-                </label>
-                <div>
-                  <Turnstile siteKey={turnstileSiteKey()} />
-                  <Flex mt="2">
-                    <Button formAction={login}>Sign in</Button>
-                  </Flex>
-                </div>
-              </Flex>
-            </form>
-          </Flex>
-        </Card>
-
-        <Text size="2" color="gray">
-          <RadixLink asChild>
-            <Link href="/forgot-password">Forgot your password?</Link>
-          </RadixLink>
-        </Text>
-
+    <AuthPage
+      title="Sign in"
+      lead={
         <Text size="2" color="gray">
           New here?{" "}
           <RadixLink asChild>
-            <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}>
+            <Link
+              href={
+                next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"
+              }
+            >
               Create an account
             </Link>
           </RadixLink>
         </Text>
+      }
+    >
+      {error && (
+        <Callout.Root color="red">
+          <Callout.Text>{error}</Callout.Text>
+        </Callout.Root>
+      )}
+
+      {deleted && (
+        <Callout.Root color="green">
+          <Callout.Text>
+            Your account and all its data have been deleted. Thanks for giving
+            stubs.tv a try.
+          </Callout.Text>
+        </Callout.Root>
+      )}
+      <Flex direction="column" gap="3">
+        <OAuthButtons providers={enabledProviders()} next={next} />
+        <form>
+          {next && <input type="hidden" name="next" value={next} />}
+          <Flex direction="column" gap="3">
+            <label>
+              <Text as="div" size="2" mb="1" weight="medium">
+                Email
+              </Text>
+              {/* Shared with signup/forgot-password so a typed address
+                      survives hopping between them. */}
+              <AuthEmailField />
+            </label>
+            <label>
+              <Text as="div" size="2" mb="1" weight="medium">
+                Password
+              </Text>
+              <PasswordField autoComplete="current-password" />
+            </label>
+            <div>
+              <Turnstile siteKey={turnstileSiteKey()} />
+              <Flex mt="2">
+                <Button size="3" style={{ width: "100%" }} formAction={login}>
+                  Sign in
+                </Button>
+              </Flex>
+            </div>
+          </Flex>
+        </form>
       </Flex>
-    </Container>
+
+      <Text size="2" color="gray">
+        <RadixLink asChild>
+          <Link href="/forgot-password">Forgot your password?</Link>
+        </RadixLink>
+      </Text>
+    </AuthPage>
   );
 }

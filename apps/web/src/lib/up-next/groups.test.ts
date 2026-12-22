@@ -3,7 +3,11 @@ import type { UpNextEpisode } from "./actions";
 import { groupDrops, takeCards } from "./groups";
 
 let id = 0;
-const episode = (series: number, season: number, aired: string): UpNextEpisode => ({
+const episode = (
+  series: number,
+  season: number,
+  aired: string
+): UpNextEpisode => ({
   episode_id: ++id,
   series_id: series,
   series_name: `Show ${series}`,
@@ -45,7 +49,10 @@ describe("takeCards", () => {
   ];
 
   it("returns whole cards", () => {
-    expect(takeCards(rows, 2, false)).toEqual({ episodes: rows.slice(0, 9), hasMore: true });
+    expect(takeCards(rows, 2, false)).toEqual({
+      episodes: rows.slice(0, 9),
+      hasMore: true,
+    });
   });
 
   it("asks for more when the last card may go on", () => {
@@ -55,8 +62,14 @@ describe("takeCards", () => {
   });
 
   it("returns what there is when there is no more", () => {
-    expect(takeCards(rows, 5, true)).toEqual({ episodes: rows, hasMore: false });
-    expect(takeCards(rows, 3, true)).toEqual({ episodes: rows, hasMore: false });
+    expect(takeCards(rows, 5, true)).toEqual({
+      episodes: rows,
+      hasMore: false,
+    });
+    expect(takeCards(rows, 3, true)).toEqual({
+      episodes: rows,
+      hasMore: false,
+    });
     expect(takeCards([], 5, true)).toEqual({ episodes: [], hasMore: false });
   });
 });

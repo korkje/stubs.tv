@@ -106,8 +106,9 @@ and it is the list tvchecker was actually used for.
 
 - [ ] Total watch time (all-time / per year)
 - [x] Release barcode on the library's ticket-stub header — 2026-12-22
-- [ ] Era heatmap (decade × genre) on a new Stats page, linked from the
-      barcode; each square opens into the titles behind it
+- [x] Era heatmap (decade × genre) on a new Stats page, linked from the
+      barcode; squares, genres and decades open into the titles behind them —
+      2026-12-22
 - [ ] Watch activity timeline
 - [ ] Most-watched actors / directors / genres
 - [x] Data export (JSON download) — doubles as the GDPR export. Shipped

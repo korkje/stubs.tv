@@ -1,13 +1,6 @@
 import Link from "next/link";
-import {
-  Button,
-  Callout,
-  Card,
-  Container,
-  Flex,
-  Heading,
-  Text,
-} from "@radix-ui/themes";
+import { Button, Callout, Flex, Text } from "@radix-ui/themes";
+import { AuthPage } from "@/components/auth/AuthPage";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { confirmLinkType, type ConfirmLinkType } from "@/lib/auth/email-links";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
@@ -63,20 +56,17 @@ export default async function ConfirmPage({
 
   if (!tokenHash || !type) {
     return (
-      <Container size="1" px="4">
-        <Flex direction="column" gap="4" py="9">
-          <Heading size="6">This link doesn&apos;t work</Heading>
-          <Text size="3" color="gray">
-            It is incomplete, or it is not a sign-in link. Sign in, or ask
-            for a new email from the page that sent it.
-          </Text>
-          <Flex>
-            <Button size="3" asChild>
-              <Link href="/login">Sign in</Link>
-            </Button>
-          </Flex>
+      <AuthPage title="This link doesn't work">
+        <Text size="3" color="gray">
+          It is incomplete, or it is not a sign-in link. Sign in, or ask for a
+          new email from the page that sent it.
+        </Text>
+        <Flex>
+          <Button size="3" asChild>
+            <Link href="/login">Sign in</Link>
+          </Button>
         </Flex>
-      </Container>
+      </AuthPage>
     );
   }
 
@@ -89,58 +79,53 @@ export default async function ConfirmPage({
 
   const copy = COPY[type];
   return (
-    <Container size="1" px="4">
-      <Flex direction="column" gap="4" py="9">
-        <Heading size="6">{copy.heading}</Heading>
+    <AuthPage title={copy.heading}>
+      {/* A code, not text: nothing from the URL is shown. */}
+      {params.error === "short" && (
+        <Callout.Root color="red">
+          <Callout.Text>
+            Choose a password of at least {MIN_PASSWORD_LENGTH} characters.
+          </Callout.Text>
+        </Callout.Root>
+      )}
+      {params.error === "rate" && (
+        <Callout.Root color="red">
+          <Callout.Text>{RATE_LIMITED}</Callout.Text>
+        </Callout.Root>
+      )}
+      <form action={confirmEmailLink}>
+        <input type="hidden" name="token_hash" value={tokenHash} />
+        <input type="hidden" name="type" value={type} />
+        {next && <input type="hidden" name="next" value={next} />}
+        <Flex direction="column" gap="3">
+          <Text size="2">{copy.body}</Text>
+          {type === "email" && (
+            <label>
+              <Text as="div" size="2" mb="1" weight="medium">
+                Password
+              </Text>
+              <PasswordField autoComplete="new-password" />
+            </label>
+          )}
+          {user && (
+            <Text size="2" color="gray">
+              You&apos;re signed in as <strong>{user.email}</strong>. Continuing
+              signs you in with this link instead, which may be a different
+              account.
+            </Text>
+          )}
+          <Flex mt="1">
+            <Button size="3" style={{ width: "100%" }} type="submit">
+              {copy.button}
+            </Button>
+          </Flex>
+        </Flex>
+      </form>
 
-        {/* A code, not text: nothing from the URL is shown. */}
-        {params.error === "short" && (
-          <Callout.Root color="red">
-            <Callout.Text>
-              Choose a password of at least {MIN_PASSWORD_LENGTH} characters.
-            </Callout.Text>
-          </Callout.Root>
-        )}
-        {params.error === "rate" && (
-          <Callout.Root color="red">
-            <Callout.Text>{RATE_LIMITED}</Callout.Text>
-          </Callout.Root>
-        )}
-
-        <Card>
-          <form action={confirmEmailLink}>
-            <input type="hidden" name="token_hash" value={tokenHash} />
-            <input type="hidden" name="type" value={type} />
-            {next && <input type="hidden" name="next" value={next} />}
-            <Flex direction="column" gap="3" p="2">
-              <Text size="2">{copy.body}</Text>
-              {type === "email" && (
-                <label>
-                  <Text as="div" size="2" mb="1" weight="medium">
-                    Password
-                  </Text>
-                  <PasswordField autoComplete="new-password" />
-                </label>
-              )}
-              {user && (
-                <Text size="2" color="gray">
-                  You&apos;re signed in as <strong>{user.email}</strong>.
-                  Continuing signs you in with this link instead, which may
-                  be a different account.
-                </Text>
-              )}
-              <Flex mt="1">
-                <Button type="submit">{copy.button}</Button>
-              </Flex>
-            </Flex>
-          </form>
-        </Card>
-
-        <Text size="2" color="gray">
-          Didn&apos;t ask for this email? Close the page. Nothing happens
-          unless you continue.
-        </Text>
-      </Flex>
-    </Container>
+      <Text size="2" color="gray">
+        Didn&apos;t ask for this email? Close the page. Nothing happens unless
+        you continue.
+      </Text>
+    </AuthPage>
   );
 }

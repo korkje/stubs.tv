@@ -3,13 +3,11 @@ import { redirect } from "next/navigation";
 import {
   Button,
   Callout,
-  Card,
-  Container,
   Flex,
-  Heading,
   Text,
   Link as RadixLink,
 } from "@radix-ui/themes";
+import { AuthPage } from "@/components/auth/AuthPage";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { resetPassword } from "./actions";
 
@@ -28,45 +26,41 @@ export default async function ResetPasswordPage({
   }
 
   return (
-    <Container size="1" px="4">
-      <Flex direction="column" gap="4" py="9">
-        <Heading size="6">Choose a new password</Heading>
+    <AuthPage title="Choose a new password">
+      {error && (
+        <Callout.Root color="red">
+          <Callout.Text>{error}</Callout.Text>
+        </Callout.Root>
+      )}
 
-        {error && (
-          <Callout.Root color="red">
-            <Callout.Text>{error}</Callout.Text>
-          </Callout.Root>
-        )}
-
-        {/* No token, no form: the action would only reject it, and offering
+      {/* No token, no form: the action would only reject it, and offering
             one invites the belief that a spent link can be retried. */}
-        {token_hash && (
-          <Card>
-            <form action={resetPassword}>
-              <Flex direction="column" gap="3">
-                {/* The link carries the token; spending it is the action's job. */}
-                <input type="hidden" name="token_hash" value={token_hash} />
-                <label>
-                  <Text as="div" size="2" mb="1" weight="medium">
-                    New password
-                  </Text>
-                  <PasswordField autoComplete="new-password" />
-                </label>
-                <Flex mt="2">
-                  <Button type="submit">Set password</Button>
-                </Flex>
-              </Flex>
-            </form>
-          </Card>
-        )}
+      {token_hash && (
+        <form action={resetPassword}>
+          <Flex direction="column" gap="3">
+            {/* The link carries the token; spending it is the action's job. */}
+            <input type="hidden" name="token_hash" value={token_hash} />
+            <label>
+              <Text as="div" size="2" mb="1" weight="medium">
+                New password
+              </Text>
+              <PasswordField autoComplete="new-password" />
+            </label>
+            <Flex mt="2">
+              <Button size="3" style={{ width: "100%" }} type="submit">
+                Set password
+              </Button>
+            </Flex>
+          </Flex>
+        </form>
+      )}
 
-        <Text size="2" color="gray">
-          Link expired?{" "}
-          <RadixLink asChild>
-            <Link href="/forgot-password">Send a new one</Link>
-          </RadixLink>
-        </Text>
-      </Flex>
-    </Container>
+      <Text size="2" color="gray">
+        Link expired?{" "}
+        <RadixLink asChild>
+          <Link href="/forgot-password">Send a new one</Link>
+        </RadixLink>
+      </Text>
+    </AuthPage>
   );
 }
