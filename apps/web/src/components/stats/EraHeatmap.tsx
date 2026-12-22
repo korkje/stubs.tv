@@ -33,16 +33,20 @@ function hours(minutes: number): string {
 /**
  * Hours watched by genre and release decade. Squares, genres and decades all
  * open the titles behind them, through the URL. Without `interactive` it is
- * the same picture with nothing to click, for the front page's sample.
+ * the same picture with nothing to click, for the front page's sample. With
+ * `arrive` the squares light up when it mounts, oldest decade first, which
+ * picks up where the page's loading state leaves off.
  */
 export function EraHeatmap({
   cells,
   selection = { genre: null, decade: null },
   interactive = true,
+  arrive = false,
 }: {
   cells: EraCell[];
   selection?: EraSelection;
   interactive?: boolean;
+  arrive?: boolean;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -111,7 +115,7 @@ export function EraHeatmap({
     <Flex direction="column" gap="3">
       <ScrollArea scrollbars="horizontal">
         <table
-          className="eras"
+          className={arrive ? "eras eras-arrive" : "eras"}
           style={{ "--eras-decades": decades.length } as React.CSSProperties}
         >
           <thead>
@@ -125,7 +129,7 @@ export function EraHeatmap({
             </tr>
           </thead>
           <tbody>
-            {shown.map((genre) => (
+            {shown.map((genre, row) => (
               <tr key={genre}>
                 <th scope="row">
                   {target(
@@ -134,10 +138,18 @@ export function EraHeatmap({
                     genre || "No genre"
                   )}
                 </th>
-                {decades.map((decade) => {
+                {decades.map((decade, column) => {
                   const value = minutes.get(`${genre}/${decade}`) ?? 0;
                   return (
-                    <td key={decade}>
+                    <td
+                      key={decade}
+                      style={
+                        {
+                          // Capped, so a long tail of genres doesn't trail in.
+                          "--eras-step": column + Math.min(row, ROWS) / 2,
+                        } as React.CSSProperties
+                      }
+                    >
                       {value > 0 ? (
                         target(
                           { genre, decade },

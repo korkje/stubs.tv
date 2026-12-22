@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Button, Container, Flex, Heading, Text } from "@radix-ui/themes";
-import { FadeIn } from "@/components/FadeIn";
 import { Poster } from "@/components/Poster";
 import { EraHeatmap } from "@/components/stats/EraHeatmap";
 import { ScrollIntoView } from "@/components/stats/ScrollIntoView";
+import { StatsHeader } from "@/components/stats/StatsHeader";
 import { formatRuntime } from "@/lib/format";
 import { titlePath } from "@/lib/metadata/ingest";
 import {
@@ -40,36 +40,24 @@ export default async function StatsPage({
 
   return (
     <Container size="3" px="4">
-      <FadeIn>
-        <Flex direction="column" gap="5">
-          <Flex direction="column" gap="1">
-            <Heading as="h1" size="6">
-              Genres and decades
-            </Heading>
-            <Text size="2" color="gray">
-              Hours watched, by when it came out. A title counts in each of its
-              genres.
-              {cells.length > 0 &&
-                " Pick a square, a genre or a decade to see what is behind it."}
+      <Flex direction="column" gap="5">
+        <StatsHeader empty={cells.length === 0} />
+
+        {cells.length === 0 ? (
+          <Flex direction="column" align="start" gap="3">
+            <Text color="gray">
+              Nothing here yet. It fills in as you mark things as seen.
             </Text>
+            <Button asChild>
+              <Link href="?search=">Search movies and TV shows</Link>
+            </Button>
           </Flex>
+        ) : (
+          <EraHeatmap cells={cells} selection={selection} arrive />
+        )}
 
-          {cells.length === 0 ? (
-            <Flex direction="column" align="start" gap="3">
-              <Text color="gray">
-                Nothing here yet. It fills in as you mark things as seen.
-              </Text>
-              <Button asChild>
-                <Link href="?search=">Search movies and TV shows</Link>
-              </Button>
-            </Flex>
-          ) : (
-            <EraHeatmap cells={cells} selection={selection} />
-          )}
-
-          {picked && <Titles selection={selection} all={params.all === "1"} />}
-        </Flex>
-      </FadeIn>
+        {picked && <Titles selection={selection} all={params.all === "1"} />}
+      </Flex>
     </Container>
   );
 }
