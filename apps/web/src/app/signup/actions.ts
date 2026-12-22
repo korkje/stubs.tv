@@ -9,6 +9,7 @@ import {
   isCaptchaFailure,
 } from "@/lib/auth/captcha";
 import { throwawayPassword } from "@/lib/auth/password";
+import { rememberDestination } from "@/lib/auth/signup-destination";
 import { safeNext } from "@/lib/redirects";
 
 /** Error redirects keep the destination, so a retry still lands right. */
@@ -39,10 +40,10 @@ export async function signup(formData: FormData) {
   }
 
   // With email confirmation enabled (hosted default) there is no session
-  // yet — the user must click the link we just sent them. The destination
-  // does not survive the email round-trip; a fresh account lands on /app,
-  // with its trial already running (ADR-0027).
+  // yet — the user must click the link we just sent them. The mail can't
+  // carry the destination, so a cookie keeps it for the confirmation page.
   if (!data.session) {
+    await rememberDestination(next);
     redirect("/check-email");
   }
 

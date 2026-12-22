@@ -50,3 +50,7 @@ password resets: every password is set through a mailbox round trip.
   password when they confirm, and may choose the same one again.
 - In production, the sign-up page makes one extra request to GoTrue per
   isolate every five minutes.
+- The mail is the same for everyone and can't say where a person was headed.
+  Since 2026-12-22 a cookie does (`lib/auth/signup-destination.ts`), so
+  someone who signed up to import lands on the importer. In another browser
+  they land on the feed.
