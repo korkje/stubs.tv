@@ -86,7 +86,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.db.outputs.changed == 'true'
         with:
-          version: latest
+          # Pinned to the version in package-lock.json, so what pushes to
+          # production is what was tested locally. Move them together: from
+          # v3, `db push` goes to a local database unless told --remote, and
+          # needs --yes.
+          version: 2.113.0
       - run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
         if: steps.db.outputs.changed == 'true'
         env:
