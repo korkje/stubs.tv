@@ -61,7 +61,8 @@ In the Supabase dashboard under *Authentication → URL Configuration*
   when it runs on Cloudflare Workers (ADR-0026). Here, your server calls
   Supabase Auth from its own address, so Supabase's per-IP limits cover all
   your users together. If people start seeing rate-limit errors, raise them
-  under *Authentication → Rate Limits*.
+  under *Authentication → Rate Limits*. The limit on searches per account
+  (ADR-0028) doesn't apply here either; the one on imports does.
 
 ## 2. TheTVDB API key
 

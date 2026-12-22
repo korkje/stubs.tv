@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mayCallProvider } from "@/lib/account-limits";
 import { getMetadataProvider } from "@/lib/metadata/provider";
 import {
   resolveSearchResults,
@@ -31,6 +32,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   if (!isSearchable(query)) return json([]);
+
+  if (!(await mayCallProvider("search", user.id)))
+    return NextResponse.json(
+      { error: "Too many searches" },
+      { status: 429, headers: { "Retry-After": "60" } }
+    );
 
   let results;
   try {

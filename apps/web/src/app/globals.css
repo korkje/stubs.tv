@@ -540,9 +540,21 @@ a.eras-label[aria-current] {
   border-bottom: 0;
 }
 
+/* The highlight reaches past the row on both sides, so it has room around
+   what is in it while the row stays in line with everything else. */
+:is(.stats-title, .recent-search) {
+  position: relative;
+  isolation: isolate;
+}
+
 @media (hover: hover) {
-  :is(.stats-title, .recent-search):hover {
-    background: var(--gray-a2);
+  :is(.stats-title, .recent-search):hover::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--space-3));
+    border-radius: var(--radius-3);
+    background: var(--gray-a3);
+    z-index: -1;
   }
 }
 

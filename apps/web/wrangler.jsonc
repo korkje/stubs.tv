@@ -4,6 +4,10 @@
   "main": "custom-worker.ts",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Wrangler's bundler otherwise wraps functions in a __name() helper. The
+  // script next-themes puts in the page is a function turned into text, so it
+  // called a helper browsers don't have, and dark mode came on late.
+  "keep_names": false,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -45,6 +49,13 @@
       "name": "AUTH_REFRESHES",
       "namespace_id": "26002",
       "simple": { "limit": 30, "period": 60 }
+    },
+    // How often one account may make us call TheTVDB (ADR-0028,
+    // lib/account-limits.ts): one counter for searches, one for titles.
+    {
+      "name": "PROVIDER_CALLS",
+      "namespace_id": "28001",
+      "simple": { "limit": 40, "period": 60 }
     }
   ],
   // Scheduled work (dispatched by cron expression in custom-worker.ts):
