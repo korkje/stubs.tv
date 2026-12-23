@@ -1,4 +1,5 @@
 import { Container, Flex, VisuallyHidden } from "@radix-ui/themes";
+import { StatsFadeIn } from "@/components/stats/StatsFadeIn";
 import { StatsHeader } from "@/components/stats/StatsHeader";
 
 /** About what most people's heatmap comes to, and it fits a phone. */
@@ -15,6 +16,7 @@ export default function StatsLoading() {
     // data-pending keeps the footer away until there is something to credit
     // (globals.css), as DelayedSpinner does.
     <Container size="3" px="4" data-pending>
+      <StatsFadeIn loading>
       <Flex direction="column" gap="5">
         <StatsHeader />
         <VisuallyHidden role="status">Loading</VisuallyHidden>
@@ -62,6 +64,7 @@ export default function StatsLoading() {
           </tbody>
         </table>
       </Flex>
+      </StatsFadeIn>
     </Container>
   );
 }

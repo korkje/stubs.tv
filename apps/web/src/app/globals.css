@@ -41,6 +41,27 @@ body {
   --nav-height: calc(var(--space-6) + var(--space-3) * 2 + 1px);
 }
 
+/* What can be tapped in the top bar reaches from its top edge to its bottom
+   one, and halfway to its neighbour, however small it looks. */
+.nav-target {
+  position: relative;
+}
+
+.nav-target::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - var(--nav-height)) / 2) calc(var(--space-3) / -2);
+}
+
+nav:has([data-going="true"]) .nav-link {
+  text-decoration-line: none;
+}
+
+nav .nav-link:has([data-going="true"]) {
+  text-decoration-line: underline;
+  text-decoration-color: var(--amber-9);
+}
+
 /*
  * The search field in the top bar (NavBar). It starts out where its button is
  * and grows both ways until it is the bar. Its edges really move, rather than
@@ -58,10 +79,10 @@ body {
   visibility: hidden;
   opacity: 0;
   transition:
-    left 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    right 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.12s ease-out 0.16s,
-    visibility 0s 0.28s;
+    left 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+    right 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.14s ease-out 0.22s,
+    visibility 0s 0.36s;
 }
 
 .nav-search[data-open="true"] {
@@ -70,9 +91,9 @@ body {
   visibility: visible;
   opacity: 1;
   transition:
-    left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-    right 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.1s ease-out,
+    left 0.48s cubic-bezier(0.3, 0.7, 0.1, 1),
+    right 0.48s cubic-bezier(0.3, 0.7, 0.1, 1),
+    opacity 0.12s ease-out,
     visibility 0s;
 }
 
@@ -85,11 +106,24 @@ body {
 
 .nav-search[data-open="true"] .rt-TextFieldRoot {
   outline-color: var(--text-field-focus-color);
-  transition: outline-color 0.15s ease-out 0.24s;
+  transition: outline-color 0.2s ease-out 0.34s;
+}
+
+/* The text would race along with the field's left edge, so it stays away
+   until that has about stopped. Not quite 0: Safari hides the caret of a
+   field it takes to be invisible. */
+.nav-search .rt-TextFieldInput {
+  opacity: 0.02;
+  transition: opacity 0.08s ease-out;
+}
+
+.nav-search[data-open="true"] .rt-TextFieldInput {
+  opacity: 1;
+  transition: opacity 0.24s ease-out 0.28s;
 }
 
 .nav-content {
-  transition: opacity 0.18s ease-out 0.1s;
+  transition: opacity 0.2s ease-out 0.16s;
 }
 
 /*
@@ -107,15 +141,15 @@ body {
   background: transparent;
   visibility: hidden;
   transition:
-    background-color 0.25s ease-out,
-    visibility 0s 0.3s;
+    background-color 0.3s ease-out,
+    visibility 0s 0.4s;
 }
 
 .search-layer[data-open="true"] {
   background: var(--color-overlay);
   visibility: visible;
   transition:
-    background-color 0.25s ease-out,
+    background-color 0.3s ease-out,
     visibility 0s;
 }
 
@@ -125,7 +159,7 @@ body {
   overscroll-behavior: contain;
   background: var(--page-background);
   box-shadow: 0 1px 0 var(--gray-a6);
-  transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: height 0.4s cubic-bezier(0.3, 0.7, 0.1, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -145,6 +179,10 @@ body {
     left: 0;
     right: 0;
     transition: opacity 0.15s;
+  }
+
+  .nav-search[data-open="true"] :is(.rt-TextFieldRoot, .rt-TextFieldInput) {
+    transition-delay: 0s;
   }
 }
 
@@ -482,14 +520,6 @@ body:has([data-pending]) footer {
   background: var(--accent-9);
 }
 
-/* Never taller than the screen while it loads. The router leaves the scroll
-   alone when the new page's top is in view, so with room to scroll, coming
-   from further down the feed would open it with its heading under the nav. */
-.radix-themes:has(.eras-loading) {
-  max-height: 100dvh;
-  overflow: clip;
-}
-
 /* A genre that hasn't arrived. */
 .eras-word {
   display: block;
@@ -577,7 +607,8 @@ a.eras-label[aria-current] {
   text-decoration: none;
 }
 
-.title-row:last-child {
+/* Straight in its section, or in a row of AnimatedRows. */
+:is(section, :last-child) > .title-row:last-child {
   border-bottom: 0;
 }
 
