@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Box, Container, Flex, Heading, Text } from "@radix-ui/themes";
-import { ForgetSearches } from "@/components/search/RecentSearches";
+import { ForgetTitles } from "@/components/search/RecentTitles";
 import { StubsMark } from "@/components/StubsMark";
 
 /** The frame around every page on the way in: sign in, sign up, the password
@@ -17,7 +17,7 @@ export function AuthPage({
 }) {
   return (
     <Container size="1" px="4">
-      <ForgetSearches />
+      <ForgetTitles />
       <Flex
         direction="column"
         gap="5"

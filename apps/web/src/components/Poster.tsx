@@ -28,9 +28,12 @@ export function Poster({
           background: "var(--gray-3)",
         }}
       >
-        <Text size="1" color="gray">
-          No image
-        </Text>
+        {/* The words don't fit the smallest ones. */}
+        {width >= 50 && (
+          <Text size="1" color="gray">
+            No image
+          </Text>
+        )}
       </Flex>
     );
   }

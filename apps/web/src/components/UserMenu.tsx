@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 import { Avatar, DropdownMenu, Flex, IconButton } from "@radix-ui/themes";
 import { ExitIcon, GearIcon } from "@radix-ui/react-icons";
 import { signout } from "@/app/login/actions";
-import { clearRecentSearches } from "@/lib/recent-searches";
+import { clearRecentTitles } from "@/lib/recent-titles";
 
 /**
  * The account menu: settings, theme, sign out. Theme selection
@@ -51,7 +51,7 @@ export function UserMenu({ initial }: { initial: string }) {
         <DropdownMenu.Separator />
         <DropdownMenu.Item
           onSelect={async () => {
-            clearRecentSearches();
+            clearRecentTitles();
             await signout();
             router.refresh();
           }}

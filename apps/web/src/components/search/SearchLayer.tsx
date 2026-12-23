@@ -7,14 +7,15 @@ import { AnimatedRows } from "@/components/library/AnimatedRows";
 import { LibraryRow } from "@/components/library/LibraryRow";
 import { FollowStar } from "@/components/tracking/FollowStar";
 import { SeenEye } from "@/components/tracking/SeenEye";
+import { rememberTitle } from "@/lib/recent-titles";
 import type { SearchHit } from "@/lib/search/types";
 import { markSeen, setFollowing, unmarkSeen } from "@/lib/tracking/actions";
-import { RecentSearches } from "./RecentSearches";
+import { RecentTitles } from "./RecentTitles";
 import type { SearchState } from "./useSearch";
 
 /**
  * What hangs from the bar while search is open, over the page it was opened
- * on, which stays as it was underneath. It is as tall as the recent searches
+ * on, which stays as it was underneath. It is as tall as the recent titles
  * at first, with the page dimmed below, and grows to the whole screen once
  * there are results to fill it with.
  */
@@ -22,8 +23,6 @@ export function SearchLayer({
   open,
   state,
   pending,
-  onPick,
-  onUse,
   onChange,
   onScroll,
   onClose,
@@ -31,17 +30,13 @@ export function SearchLayer({
   open: boolean;
   state: SearchState | null;
   pending: boolean;
-  /** A recent search was picked. */
-  onPick: (query: string) => void;
-  /** A result was opened or marked, so the search was worth remembering. */
-  onUse: () => void;
   /** A follow or a seen mark was saved: the page below may be out of date. */
   onChange: () => void;
   onScroll: () => void;
   /** The dimmed page was clicked. */
   onClose: () => void;
 }) {
-  // The recent searches stay until the first answer.
+  // The recent titles stay until the first answer.
   const answered = state !== null && state.query !== "";
   const full = answered && state.hits.length > 0;
 
@@ -88,7 +83,7 @@ export function SearchLayer({
                 : ""}
             </VisuallyHidden>
             {!answered ? (
-              <RecentSearches onPick={onPick} />
+              <RecentTitles />
             ) : state.failed ? (
               <Text as="p" color="gray">
                 {state.failed === "limited"
@@ -101,7 +96,7 @@ export function SearchLayer({
               </Text>
             ) : (
               <>
-                <Results hits={state.hits} onUse={onUse} onChange={onChange} />
+                <Results hits={state.hits} onChange={onChange} />
                 {/* The page's own credit is covered. */}
                 <SiteFooter />
               </>
@@ -116,11 +111,9 @@ export function SearchLayer({
 /** Same row as the library's lists, so the two cannot drift apart. */
 function Results({
   hits,
-  onUse,
   onChange,
 }: {
   hits: SearchHit[];
-  onUse: () => void;
   onChange: () => void;
 }) {
   // What was toggled here, until the next answer carries it.
@@ -137,7 +130,6 @@ function Results({
     const set = (value: boolean) =>
       setToggled((map) => new Map(map).set(`${hit.kind}-${hit.id}`, value));
     set(next);
-    onUse();
     try {
       if (hit.kind === "series") await setFollowing(hit.id, next, "/app");
       else if (next) await markSeen("movie", hit.id, "/app/library");
@@ -149,9 +141,7 @@ function Results({
   };
 
   return (
-    // Capture, because the rows are links: a click anywhere in one but its
-    // toggle opens the title.
-    <Flex direction="column" onClickCapture={onUse}>
+    <Flex direction="column">
       <AnimatedRows
         rows={hits.map((hit) => {
           const id = `${hit.kind}-${hit.id}`;
@@ -159,39 +149,44 @@ function Results({
           return {
             id,
             node: (
-              <LibraryRow
-                href={hit.href}
-                name={hit.name}
-                posterUrl={hit.posterUrl}
-                date={hit.year != null ? String(hit.year) : null}
-                runtimeMin={null}
-                rating={null}
-                overview={hit.overview}
-                badge={
-                  <Badge
-                    size="1"
-                    color={hit.kind === "series" ? "amber" : "blue"}
-                    variant="soft"
-                  >
-                    {hit.kind === "series" ? "TV" : "Movie"}
-                  </Badge>
-                }
-                titleIcon={
-                  hit.kind === "series" ? (
-                    <FollowStar
-                      seriesId={hit.id}
-                      following={marked}
-                      onToggle={toggle(hit)}
-                    />
-                  ) : (
-                    <SeenEye
-                      movieId={hit.id}
-                      seen={marked}
-                      onToggle={toggle(hit)}
-                    />
-                  )
-                }
-              />
+              // Any click in a row opens the title or marks it, and both make
+              // it worth remembering. Capture, because the toggles keep
+              // their clicks to themselves.
+              <div onClickCapture={() => rememberTitle(hit)}>
+                <LibraryRow
+                  href={hit.href}
+                  name={hit.name}
+                  posterUrl={hit.posterUrl}
+                  date={hit.year != null ? String(hit.year) : null}
+                  runtimeMin={null}
+                  rating={null}
+                  overview={hit.overview}
+                  badge={
+                    <Badge
+                      size="1"
+                      color={hit.kind === "series" ? "amber" : "blue"}
+                      variant="soft"
+                    >
+                      {hit.kind === "series" ? "TV" : "Movie"}
+                    </Badge>
+                  }
+                  titleIcon={
+                    hit.kind === "series" ? (
+                      <FollowStar
+                        seriesId={hit.id}
+                        following={marked}
+                        onToggle={toggle(hit)}
+                      />
+                    ) : (
+                      <SeenEye
+                        movieId={hit.id}
+                        seen={marked}
+                        onToggle={toggle(hit)}
+                      />
+                    )
+                  }
+                />
+              </div>
             ),
           };
         })}
