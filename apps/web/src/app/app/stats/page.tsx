@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Button, Container, Flex, Heading, Text } from "@radix-ui/themes";
+import { AnimatedRows } from "@/components/library/AnimatedRows";
 import { Poster } from "@/components/Poster";
 import { EraHeatmap } from "@/components/stats/EraHeatmap";
 import { ScrollIntoView } from "@/components/stats/ScrollIntoView";
+import { StatsFadeIn } from "@/components/stats/StatsFadeIn";
 import { StatsHeader } from "@/components/stats/StatsHeader";
 import { formatRuntime } from "@/lib/format";
 import { titlePath } from "@/lib/metadata/ingest";
@@ -40,6 +42,7 @@ export default async function StatsPage({
 
   return (
     <Container size="3" px="4">
+      <StatsFadeIn>
       <Flex direction="column" gap="5">
         <StatsHeader empty={cells.length === 0} />
 
@@ -58,6 +61,7 @@ export default async function StatsPage({
 
         {picked && <Titles selection={selection} all={params.all === "1"} />}
       </Flex>
+      </StatsFadeIn>
     </Container>
   );
 }
@@ -97,31 +101,38 @@ async function Titles({
           Nothing you have seen is in here.
         </Text>
       )}
-      {shown.map((title) => (
-        <Link
-          key={`${title.kind}-${title.title_id}`}
-          href={titlePath(
-            title.kind === "movie" ? "movie" : "series",
-            title.title_id
-          )}
-          className="title-row"
-        >
-          <Poster url={title.poster_url} alt="" width={36} />
-          <Flex direction="column" flexGrow="1" minWidth="0">
-            <Text size="2" weight="medium">
-              {title.name}
-            </Text>
-            <Text size="1" color="gray">
-              {title.kind === "movie"
-                ? "Movie"
-                : `${title.episodes} ${title.episodes === 1 ? "episode" : "episodes"}`}
-            </Text>
-          </Flex>
-          <Text size="2" color="gray" style={{ whiteSpace: "nowrap" }}>
-            {formatRuntime(title.minutes)}
-          </Text>
-        </Link>
-      ))}
+      {/* Another square is another cut of the same titles, as a filter in the
+          library is, so the list animates the difference. */}
+      <AnimatedRows
+        gap="0"
+        rows={shown.map((title) => ({
+          id: `${title.kind}-${title.title_id}`,
+          node: (
+            <Link
+              href={titlePath(
+                title.kind === "movie" ? "movie" : "series",
+                title.title_id
+              )}
+              className="title-row"
+            >
+              <Poster url={title.poster_url} alt="" width={36} />
+              <Flex direction="column" flexGrow="1" minWidth="0">
+                <Text size="2" weight="medium">
+                  {title.name}
+                </Text>
+                <Text size="1" color="gray">
+                  {title.kind === "movie"
+                    ? "Movie"
+                    : `${title.episodes} ${title.episodes === 1 ? "episode" : "episodes"}`}
+                </Text>
+              </Flex>
+              <Text size="2" color="gray" style={{ whiteSpace: "nowrap" }}>
+                {formatRuntime(title.minutes)}
+              </Text>
+            </Link>
+          ),
+        }))}
+      />
       {shown.length < titles.length && (
         <Button asChild variant="soft" color="gray" mt="4">
           <Link href={`${eraHref(selection)}&all=1`} scroll={false}>

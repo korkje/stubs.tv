@@ -7,6 +7,7 @@ import { formatDay } from "@/lib/format";
 import { AccessBanner } from "@/components/AccessBanner";
 import { NavBar } from "@/components/NavBar";
 import { NavLinks } from "@/components/NavLinks";
+import { OpenAtTop } from "@/components/OpenAtTop";
 import { PageSlot } from "@/components/PageSlot";
 import { SiteFooter } from "@/components/SiteFooter";
 import { StubsMark } from "@/components/StubsMark";
@@ -98,6 +99,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           instances have no paywall to point at (ADR-0019). */}
       {(readOnly || trialEnds) && <AccessBanner trialEnds={trialEnds} />}
       <Box py="5" flexGrow="1">
+        <OpenAtTop />
         <PageSlot>{children}</PageSlot>
       </Box>
       <SiteFooter />

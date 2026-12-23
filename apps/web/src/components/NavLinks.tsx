@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Link as RadixLink } from "@radix-ui/themes";
 
@@ -17,6 +17,13 @@ const LINKS = [
     isActive: (path: string) => path.startsWith("/app/stats"),
   },
 ];
+
+/** Tells the styles that the page behind this link is on its way, so the
+ *  underline moves on the tap and not when the page arrives. */
+function Label({ children }: { children: string }) {
+  const { pending } = useLinkStatus();
+  return <span data-going={pending}>{children}</span>;
+}
 
 /**
  * The header nav. The section you are on keeps the same underline the links
@@ -39,6 +46,7 @@ export function NavLinks() {
             size="2"
             color="gray"
             highContrast
+            className="nav-link nav-target"
             underline={active ? "always" : "hover"}
             // The stock decoration color is built for body links and nearly
             // vanishes at this size — amber ink makes "you are here" legible
@@ -46,7 +54,7 @@ export function NavLinks() {
             style={active ? { textDecorationColor: "var(--amber-9)" } : undefined}
           >
             <Link href={href} aria-current={active ? "page" : undefined}>
-              {label}
+              <Label>{label}</Label>
             </Link>
           </RadixLink>
         );

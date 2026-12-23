@@ -80,17 +80,21 @@ export function NavBar({
       setOpen(true);
       setDraft("");
     });
-    inputRef.current?.focus();
+    // Safari would scroll the page to show the field, which is on screen
+    // already.
+    inputRef.current?.focus({ preventScroll: true });
     window.history.pushState(null, "", searchUrl(""));
     pushed.current = true;
   };
 
-  const hide = () => {
+  const hide = (byKey = false) => {
     flushSync(() => setOpen(false));
     if (pushed.current) window.history.back();
     else window.history.replaceState(null, "", searchUrl(null));
     pushed.current = false;
-    buttonRef.current?.focus({ preventScroll: true });
+    // Coming from a text field it would show its focus ring, tapped or not.
+    const options = { preventScroll: true, focusVisible: byKey };
+    buttonRef.current?.focus(options);
   };
 
   // The answered query goes in the URL, for coming back to it.
@@ -157,14 +161,14 @@ export function NavBar({
   const wantsFocus = open && param === "";
   useEffect(() => {
     if (wantsFocus && window.matchMedia("(pointer: fine)").matches)
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
   }, [wantsFocus]);
 
   return (
     <div
       ref={barRef}
       onKeyDown={(event) => {
-        if (open && event.key === "Escape") hide();
+        if (open && event.key === "Escape") hide(true);
       }}
     >
       <Flex align="center" position="relative" height="var(--space-7)">
@@ -187,6 +191,7 @@ export function NavBar({
               color="gray"
               highContrast
               radius="full"
+              className="nav-target"
               aria-label="Search movies and TV shows"
               aria-expanded={open}
               onClick={show}
@@ -235,8 +240,9 @@ export function NavBar({
                 size="2"
                 variant="ghost"
                 color="gray"
+                className="nav-target"
                 aria-label="Close search"
-                onClick={hide}
+                onClick={() => hide()}
               >
                 <Cross2Icon height="18" width="18" />
               </IconButton>
@@ -253,7 +259,7 @@ export function NavBar({
           changedOn.current = pathname;
         }}
         onScroll={() => inputRef.current?.blur()}
-        onClose={hide}
+        onClose={() => hide()}
       />
     </div>
   );

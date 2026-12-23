@@ -33,6 +33,8 @@ const FADE_IN_DELAY_MS = 90;
 
 interface Props {
   rows: AnimatedRow[];
+  /** Space under each row. */
+  gap?: string;
 }
 
 /** Where a row visually was, just before the DOM changed. */
@@ -201,7 +203,7 @@ export class AnimatedRows extends Component<Props> {
                 // componentDidUpdate cancels it in favour of a normal arrival.
                 className={index === undefined ? undefined : "row-enter"}
                 style={{
-                  paddingBottom: "var(--space-3)",
+                  paddingBottom: this.props.gap ?? "var(--space-3)",
                   animationDelay:
                     index === undefined
                       ? undefined

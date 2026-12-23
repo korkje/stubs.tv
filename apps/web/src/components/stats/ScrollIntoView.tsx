@@ -14,7 +14,7 @@ export function ScrollIntoView({ children }: { children: React.ReactNode }) {
     });
   }, []);
   return (
-    <div ref={ref} className="scroll-into-view">
+    <div ref={ref} className="scroll-into-view row-enter">
       {children}
     </div>
   );
