@@ -26,6 +26,20 @@ function Label({ children }: { children: string }) {
 }
 
 /**
+ * Follows the link as the finger lifts. Safari otherwise waits to see what the
+ * tap was, and drops the click if it could be half a double tap or the page
+ * changed under it, as it does while another page is coming in.
+ */
+function followOnLift(event: React.TouchEvent<HTMLAnchorElement>) {
+  const touch = event.changedTouches[0];
+  const over = document.elementFromPoint(touch.clientX, touch.clientY);
+  if (!event.cancelable || !event.currentTarget.contains(over)) return;
+  // No click of Safari's own after this one.
+  event.preventDefault();
+  event.currentTarget.click();
+}
+
+/**
  * The header nav. The section you are on keeps the same underline the links
  * already show on hover — one visual, two meanings: "you can go here" and
  * "you are here". Detail pages light up nothing: they are reached from
@@ -53,7 +67,11 @@ export function NavLinks() {
             // without changing the underline itself.
             style={active ? { textDecorationColor: "var(--amber-9)" } : undefined}
           >
-            <Link href={href} aria-current={active ? "page" : undefined}>
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              onTouchEnd={followOnLift}
+            >
               <Label>{label}</Label>
             </Link>
           </RadixLink>

@@ -39,13 +39,15 @@ export function MoviesListClient({
     [filters, sort]
   );
 
-  const { rows, pagedIds, loading, sentinelRef, removeRow } = useLibraryPages({
-    seed,
-    seedKey,
-    rowId: (movie: LibraryMovie) =>
-      movie.movie_id != null ? String(movie.movie_id) : null,
-    fetchPage,
-  });
+  const { rows, pagedIds, loading, sentinelRef, removeRow } =
+    useLibraryPages({
+      list: "movies",
+      seed,
+      seedKey,
+      rowId: (movie: LibraryMovie) =>
+        movie.movie_id != null ? String(movie.movie_id) : null,
+      fetchPage,
+    });
 
   const [unseen, setUnseen] = useState<ReadonlySet<string>>(new Set());
   // The ref mirrors the state for the check after the await below: the

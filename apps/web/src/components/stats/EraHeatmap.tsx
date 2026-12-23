@@ -25,6 +25,15 @@ function shade(minutes: number, max: number): number {
   return Math.max(1, Math.ceil(Math.sqrt(minutes / max) * SHADES));
 }
 
+/** Keeps the page as tall as the screen needs it where it is scrolled to. A
+ *  shorter list would otherwise pull the whole page down, squares and all. */
+function holdScroll(from: HTMLElement) {
+  const page = from.closest<HTMLElement>("[data-squares]");
+  if (!page) return;
+  const { top, height } = page.getBoundingClientRect();
+  page.style.minHeight = `${Math.min(height, window.innerHeight - top)}px`;
+}
+
 /** Whole hours; a square is too small for more. */
 function hours(minutes: number): string {
   return minutes < 60 ? "<1" : String(Math.round(minutes / 60));
@@ -100,6 +109,7 @@ export function EraHeatmap({
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
             return;
           event.preventDefault();
+          holdScroll(event.currentTarget);
           startTransition(() => {
             setSelected(next);
             router.push(eraHref(next), { scroll: false });

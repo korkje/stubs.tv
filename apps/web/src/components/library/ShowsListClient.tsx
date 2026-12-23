@@ -43,6 +43,7 @@ export function ShowsListClient({
 
   const { rows, pagedIds, loading, sentinelRef, updateRow, removeRow } =
     useLibraryPages({
+      list: "shows",
       seed,
       seedKey,
       rowId: (show: LibraryShow) =>

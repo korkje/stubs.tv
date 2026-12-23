@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, createRef } from "react";
+import { wentBack } from "@/lib/went-back";
 
 /**
  * A row with its identity carried EXPLICITLY, not as a React key. The
@@ -77,8 +78,13 @@ export class AnimatedRows extends Component<Props> {
   private list = createRef<HTMLDivElement>();
   private ghosts = createRef<HTMLDivElement>();
   private els = new Map<string, HTMLElement>();
-  /** Position of the rows present at mount, for the staggered entrance. */
-  private first = new Map(this.props.rows.map((row, i) => [row.id, i]));
+  /** Position of the rows present at mount, for the staggered entrance. None
+   *  when going back, which shows the list as it was left. */
+  private first = new Map(
+    wentBack()
+      ? []
+      : this.props.rows.map((row, i) => [row.id, i])
+  );
 
   getSnapshotBeforeUpdate(prev: Props): Map<string, Before> | null {
     // A toggle or any other re-render that leaves the rows where they are
