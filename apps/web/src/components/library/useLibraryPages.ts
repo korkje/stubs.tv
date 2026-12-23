@@ -1,7 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { PAGE_SEED, PAGE_STEP } from "@/lib/paging";
+import { wentBack } from "@/lib/went-back";
 
 interface PagesState<T> {
   seedKey: string;
@@ -10,6 +17,16 @@ interface PagesState<T> {
   pagedIds: ReadonlySet<string>;
   hasMore: boolean;
 }
+
+/** The list as it was last left, for going back to it. */
+let left: {
+  list: string;
+  state: PagesState<unknown>;
+  scrollY: number;
+} | null = null;
+
+/** The most the server hands out at once (lib/library/actions.ts). */
+const MAX_PAGE = 50;
 
 /**
  * Client-held pages for a library list. The server renders the seed page;
@@ -29,13 +46,21 @@ interface PagesState<T> {
  * tab, another device) mid-scroll can still shift a page boundary; the
  * duplicate direction is deduped below, the gap direction is rare and heals
  * on the next visit — the same race the feed accepts.
+ *
+ * Going back to the list from a title puts back every page that was loaded,
+ * and the scroll with them. The seed alone is too short to scroll to anything
+ * further down. What was put back is then fetched again, since the title page
+ * may have changed it.
  */
 export function useLibraryPages<T>({
+  list,
   seed,
   seedKey,
   rowId,
   fetchPage,
 }: {
+  /** Which list this is; the two tabs share a page. */
+  list: string;
   seed: T[];
   seedKey: string;
   /** Stable id per row; null (a view row missing its id) never dedupes. */
@@ -54,12 +79,65 @@ export function useLibraryPages<T>({
     hasMore: seed.length === PAGE_SEED,
   });
 
-  const [state, setState] = useState<PagesState<T>>(fresh);
+  const [restored] = useState(() =>
+    left !== null &&
+    left.list === list &&
+    left.state.seedKey === seedKey &&
+    wentBack()
+      ? (left as { state: PagesState<T>; scrollY: number })
+      : null
+  );
+  const [state, setState] = useState<PagesState<T>>(() =>
+    restored ? withSeed(restored.state, seed, rowId) : fresh()
+  );
   if (state.seedKey !== seedKey) setState(fresh());
 
   const [loading, setLoading] = useState(false);
   const busy = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // Before the first paint. The browser restores the scroll as well, but not
+  // always after the rows are there.
+  useLayoutEffect(() => {
+    if (restored) window.scrollTo(0, restored.scrollY);
+  }, [restored]);
+
+  // The scroll is followed rather than read on the way out: by then the next
+  // page is in place and may have moved it.
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+    if (left) left.state = state;
+  }, [state]);
+  useLayoutEffect(() => {
+    const note = () => {
+      left = { list, state: latest.current, scrollY: window.scrollY };
+    };
+    note();
+    window.addEventListener("scroll", note, { passive: true });
+    return () => window.removeEventListener("scroll", note);
+  }, [list]);
+
+  const refresh = useRef(async () => {
+    const held = state.rows.length;
+    const pages = [];
+    for (let at = seed.length; at < held; at += MAX_PAGE)
+      pages.push(fetchPage(at, Math.min(MAX_PAGE, held - at)));
+    const rows = (await Promise.all(pages)).flat();
+    setState((prev) =>
+      prev.seedKey === seedKey
+        ? {
+            ...withSeed({ ...prev, rows: [...seed, ...rows] }, seed, rowId),
+            // Loaded in the meantime.
+            ...(prev.rows.length > held && { rows: prev.rows }),
+          }
+        : prev
+    );
+  });
+  useEffect(() => {
+    // Offline or signed out: the rows as they were left will do.
+    if (restored) refresh.current().catch(() => {});
+  }, [restored]);
 
   const loadMore = useCallback(async () => {
     if (busy.current) return;
@@ -143,4 +221,17 @@ export function useLibraryPages<T>({
     updateRow,
     removeRow,
   };
+}
+
+/** What was held, with the server's newer first page in place of its own. */
+function withSeed<T>(
+  state: PagesState<T>,
+  seed: T[],
+  rowId: (row: T) => string | null
+): PagesState<T> {
+  const seeded = new Set(seed.map(rowId));
+  const rest = state.rows
+    .slice(PAGE_SEED)
+    .filter((row) => !seeded.has(rowId(row)));
+  return { ...state, rows: [...seed, ...rest] };
 }

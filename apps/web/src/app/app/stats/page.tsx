@@ -86,7 +86,7 @@ async function Titles({
 
   return (
     <section aria-label={label}>
-      <ScrollIntoView key={label}>
+      <ScrollIntoView label={label}>
         <Flex align="baseline" justify="between" gap="3">
           <Heading as="h2" size="4">
             {label}

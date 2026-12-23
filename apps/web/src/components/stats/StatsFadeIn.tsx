@@ -7,8 +7,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { wentBack } from "@/lib/went-back";
 
 const FADE_MS = 250;
+/** When the wave of the loading state sets off (globals.css). */
+const WAVE_MS = 300;
 
 /** When the loading state came on screen, while it is there. */
 let loadingSince: number | null = null;
@@ -19,6 +22,10 @@ const never = () => () => {};
  * FadeIn for the stats page, whose loading state is the same page without its
  * numbers. Whichever of the two is first on screen fades in, and the page
  * carries on from where its loading state had come to, so it never blinks.
+ *
+ * `data-squares` is how the squares get their light: one after another by
+ * default, "together" when the loading state's wave has been seen, since a
+ * second one would look like loading twice, and "still" on going back.
  */
 export function StatsFadeIn({
   loading = false,
@@ -28,20 +35,23 @@ export function StatsFadeIn({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  // What the server rendered is on screen before any of this runs.
+  // What the server rendered is on screen before any of this runs, after its
+  // loading state.
   const hydrating = useSyncExternalStore(
     never,
     () => false,
     () => true
   );
-  const [fresh] = useState(!hydrating);
+  const [squares] = useState(() =>
+    hydrating ? "together" : wentBack() ? "still" : "in-turn"
+  );
 
   useLayoutEffect(() => {
-    if (!fresh) return;
     const now = performance.now();
     if (loading) loadingSince = now;
     const elapsed = now - (loadingSince ?? now);
-    if (elapsed >= FADE_MS) return;
+    if (elapsed > WAVE_MS) ref.current!.dataset.squares = "together";
+    if (squares !== "in-turn" || elapsed >= FADE_MS) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const animation = ref.current!.animate(
       [
@@ -52,7 +62,7 @@ export function StatsFadeIn({
     );
     animation.currentTime = elapsed;
     return () => animation.cancel();
-  }, [fresh, loading]);
+  }, [squares, loading]);
 
   // Not in the effect above: its cleanup would run before the page's own
   // effect has read it.
@@ -63,5 +73,9 @@ export function StatsFadeIn({
     };
   }, [loading]);
 
-  return <div ref={ref}>{children}</div>;
+  return (
+    <div ref={ref} data-squares={squares}>
+      {children}
+    </div>
+  );
 }
