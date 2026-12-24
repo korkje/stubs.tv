@@ -9,7 +9,8 @@ One way to take in watch history from any service, instead of an importer for
 each. Something produces a list of titles and dates: a file from the service,
 a spreadsheet, or the user's own AI agent. We match the list against
 TheTVDB and put the result in an **inbox**. Nothing counts as seen until the
-user accepts it, and an accepted import can be undone.
+user accepts it, unless they ask for sure matches to be added right away.
+Either way an import can be undone.
 
 Two ways in, one after the other, on the same core:
 
@@ -105,9 +106,24 @@ It runs in the import worker, one show at a time, sharing the clock with other
 imports (ADR-0022). Shows already in our catalogue are tried first. Titles in
 other languages are fetched while matching and not stored.
 
+### The imports page
+
+`/app/import`, linked from Settings: every import, newest first, TV Time's
+included. Each has its source, when it came, how it came (a file or an agent),
+and what became of it: added, waiting for an answer, not found. From here one
+can:
+
+- open an import, to answer what waits (its inbox, below) or see what it added;
+- undo it;
+- see when each service was last brought up to date, and start a new import.
+
+It is also where someone who lets an agent add things by itself can see what
+it has done.
+
 ### The inbox
 
-`/app/import`, linked from Settings and, while something waits, from the feed.
+One import's own page, `/app/import/<id>`. The feed links to it while something
+waits.
 
 - **Sure** first, one line per show ("8 episodes, season 1") that opens into
   its episodes, with one button to add all of them.
@@ -122,8 +138,19 @@ other languages are fetched while matching and not stored.
 
 TheTVDB is credited, as wherever its data shows.
 
+**Adding right away.** The user can ask for sure matches to be added without
+looking: a tick box when they upload a file, or by telling their agent, which
+passes it on. It is off unless asked for, and asked for per import. The rest
+always waits in the inbox, so the most an agent can do unseen is add what we
+are sure of, and that can be undone.
+
+**Which shows to follow.** The last step asks. Shows still running come first
+and are the suggestion, with those watched in the last year ticked. Ended ones
+are not listed. An agent can ask the same question and pass on the answer. If
+nobody answers, nothing is followed, and the question waits with the import.
+
 **Undo.** Each watch remembers the import that added it. Undo removes exactly
-those, and nothing the user marked themselves.
+those, and the follows chosen with it, and nothing the user marked themselves.
 
 **Sending the same thing twice is harmless.** A row is recognised by source,
 title and date, and is not asked about again, dropped ones included. The same
@@ -138,10 +165,11 @@ are already seen.
   a waiting inbox does not block another import.
 - A new `import_rows` holds the rows, what they matched and what the user
   chose. Read by its owner, written by the server only (ADR-0022).
-- `watches` gets a nullable `import_job_id`, for undo.
+- `watches` and `follows` get a nullable `import_job_id`, for undo.
 - The titles as they were sent are deleted 30 days after an import is finished,
-  leaving a fingerprint to recognise repeats. Unanswered inboxes are deleted
-  after 90 days, and the page says so.
+  leaving a fingerprint to recognise repeats. What is still unanswered after 90
+  days is deleted too, and the page says so. The import itself stays on the
+  imports page with its numbers, and can still be undone.
 - Export and deletion (ADR-0017), DATA-MODEL and PRIVACY follow with the same
   migration.
 
@@ -165,6 +193,7 @@ A public Markdown page, `/import/guide.md`, and a page for people with a
 5. Leave out what it does not know. Never fill in a title, number or date by
    guessing. Leave out trailers, and what was barely started if that shows.
 6. Say what it could not reach, so half a list is not taken for a whole one.
+7. Leave the choice to add right away to the user, and never make it for them.
 
 The page also says plainly that some services don't allow automated access,
 and that it is the user's account and choice. Netflix is reported to be one of
@@ -172,10 +201,16 @@ them. Its own terms have to be read before we write anything about it.
 
 ### The MCP server, later
 
-The same import with no file. Three tools to start: send rows for a source, ask
-how an import is going, and ask what was sent last, so a repeated task sends
-only what is new. **No tool accepts an import or deletes anything**:
-that stays with the person, on the site.
+The same import with no file. To start, an agent can:
+
+- send rows for a source, and say if the user wants sure matches added right
+  away;
+- ask how an import went, and which running shows came with it;
+- pass on which of those the user wants to follow;
+- ask what was sent last, so a repeated task sends only what is new.
+
+**It can't delete anything, or answer what we are unsure of.** That stays with
+the person, on the site.
 
 To settle in its own plan:
 
@@ -192,7 +227,8 @@ Each is one pull request. Nothing is linked for users before the fourth.
 1. **`packages/title-match`** with unit tests on made-up rows for each lesson
    above. No real file is ever committed; this repository is public.
 2. **Migration and worker**: the storage above, matching, accept and undo.
-3. **The inbox**, with an ADR for the decisions that held.
+3. **The imports page and the inbox**, with an ADR for the decisions that
+   held.
 4. **The file**: our CSV and Netflix's, on `/import` beside TV Time. As there,
    seeing what a file contains is free and needs no account. Matching costs
    lookups, so it needs an account that can write.
@@ -210,12 +246,12 @@ Each is one pull request. Nothing is linked for users before the fourth.
 
 ## Decisions
 
-1. **Must every import be accepted by hand?** Yes, to begin with.
-   One button takes all the sure ones. Letting sure matches through by
-   themselves only makes sense with repeated syncs.
-2. **Should imported shows be followed?** No, but offer it at the
-   end for shows that are still running, with none picked. Following every
-   show someone once tried would fill the feed.
+1. **Must every import be accepted by hand?** By default. The user can ask for
+   sure matches to be added right away, on the site or through their agent.
+   Guesses always wait for an answer.
+2. **Should imported shows be followed?** The user is asked, and shows still
+   running are suggested. Never without asking: following every show someone
+   once tried would fill the feed.
 3. **Do we store the profile's name?** No. The agent asks which to take, and
    nothing on our side needs the answer. It can also be the name of someone
    else in the house.
