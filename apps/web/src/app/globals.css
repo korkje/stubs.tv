@@ -807,6 +807,18 @@ form + .settings-section {
   color: var(--accent-a11);
 }
 
+.import-help blockquote {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--gray-a5);
+  color: var(--gray-12);
+  overflow-wrap: anywhere;
+}
+
+.import-help button + p {
+  margin-top: var(--space-3);
+}
+
 .import-help dt {
   font-family: var(--code-font-family);
   font-size: var(--font-size-1);

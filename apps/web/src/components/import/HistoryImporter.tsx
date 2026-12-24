@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import {
@@ -18,7 +18,9 @@ import {
 } from "@radix-ui/themes";
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import { groupRows } from "@stubs/title-match";
+import { CopyButton } from "@/components/CopyButton";
 import { formatDate } from "@/lib/format";
+import { guidePrompt } from "@/lib/import/guide";
 import {
   decodeFile,
   HistoryFileError,
@@ -52,6 +54,13 @@ export function HistoryImporter({ mode }: { mode: "public" | "app" }) {
   const [addSure, setAddSure] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
+  // A self-hosted instance has its own address.
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "https://stubs.tv"
+  );
+  const prompt = guidePrompt(origin);
 
   const read = (content: string, order: boolean | null) => {
     setError(null);
@@ -182,6 +191,24 @@ export function HistoryImporter({ mode }: { mode: "public" | "app" }) {
                 <a href="/example-history.csv" download>
                   Download an example
                 </a>
+              </p>
+            </details>
+            <details className="import-help">
+              <summary>Have your AI agent make it</summary>
+              <p>
+                An agent that can use your browser can go through a service and
+                write the list for you. Give it this:
+              </p>
+              <blockquote>{prompt}</blockquote>
+              <CopyButton text={prompt} />
+              <p>
+                It should ask which profile to take, and leave signing in to
+                you. Some services don’t allow automated access. It is your
+                account, so that choice is yours. You can read{" "}
+                <a href="/import/guide.md" target="_blank">
+                  what we tell the agent
+                </a>
+                .
               </p>
             </details>
           </Box>

@@ -1,8 +1,9 @@
 # Plan: import from anywhere, through an inbox
 
-Status: **decided**, 2026-12-24. Work items 1 to 4 are built: the matching,
-the queue and its worker, the imports page with the inbox (ADR-0029), and
-files. The guide is next. The decisions are at the end.
+Status: **decided**, 2026-12-24. Work items 1 to 5 are built: the matching,
+the queue and its worker, the imports page with the inbox (ADR-0029), files,
+and the guide for agents. Next is to see how much it is used. The decisions are
+at the end.
 
 ## What it is
 
@@ -194,8 +195,8 @@ took 1,850 and four runs, so about a quarter of an hour.
 
 ### The guide for agents
 
-A public Markdown page, `/import/guide.md`, and a page for people with a
-"Copy" button. It tells the agent to:
+A public page, `/import/guide.md`, and a text to give the agent, with a "Copy"
+button, where files are uploaded. The guide tells the agent to:
 
 1. Use the service's own export if it has one.
 2. Let the user sign in. Never ask for, type or store a password.
@@ -208,9 +209,14 @@ A public Markdown page, `/import/guide.md`, and a page for people with a
 6. Say what it could not reach, so half a list is not taken for a whole one.
 7. Leave the choice to add right away to the user, and never make it for them.
 
-The page also says plainly that some services don't allow automated access,
-and that it is the user's account and choice. Netflix is reported to be one of
-them. Its own terms have to be read before we write anything about it.
+Both say plainly that some services don't allow automated access, and that it
+is the user's account and choice. Neither names one: Netflix is reported to be
+among them, and its terms have to be read before we write anything about it.
+
+Tried once with an agent that had only the guide, on a made-up service: it
+asked for the profile, read every page of the history, left out the trailer, the
+barely started film and the show without episodes, and its file was read in
+full.
 
 ### The MCP server, later
 

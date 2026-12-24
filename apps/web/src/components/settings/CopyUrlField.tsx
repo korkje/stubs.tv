@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Button, Flex, TextField } from "@radix-ui/themes";
+import { Flex, TextField } from "@radix-ui/themes";
+import { CopyButton } from "@/components/CopyButton";
 
 /**
  * A read-only URL with a copy button — for the calendar feed URL, where
@@ -10,8 +10,6 @@ import { Button, Flex, TextField } from "@radix-ui/themes";
  * (non-secure contexts), so the user can copy manually.
  */
 export function CopyUrlField({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-
   return (
     <Flex gap="2" width="100%">
       <TextField.Root
@@ -21,21 +19,7 @@ export function CopyUrlField({ url }: { url: string }) {
         style={{ flexGrow: 1, minWidth: 0 }}
         onFocus={(event) => event.currentTarget.select()}
       />
-      <Button
-        type="button"
-        variant="soft"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          } catch {
-            // Clipboard blocked — leave the field selected instead.
-          }
-        }}
-      >
-        {copied ? "Copied" : "Copy"}
-      </Button>
+      <CopyButton text={url} />
     </Flex>
   );
 }
