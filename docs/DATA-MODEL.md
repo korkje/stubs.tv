@@ -141,6 +141,7 @@ import_jobs                      -- read by the owner, written by the server
   status        text: preparing | queued | running | review | done | undone
                     | failed     -- review: something waits for an answer
   add_sure      boolean          -- add sure matches without asking
+  follow_asked  boolean          -- the user was asked which shows to follow
   counts        jsonb
   created_at, finished_at
 
@@ -161,7 +162,9 @@ import_rows                      -- one line of an import from anywhere
 
 TV Time's imports keep their own queue, `import_watch_intents` and
 `import_movie_intents`. The functions that match, add, drop and undo are in
-migration `20261224170000_import_inbox.sql`.
+migration `20261224170000_import_inbox.sql`. What the inbox reads (the
+`import_waiting` view, `import_inbox()`, `import_overview()`) and its answers
+are in `20261224200000_import_inbox_page.sql` (ADR-0029).
 
 ## Signup policy
 

@@ -320,19 +320,20 @@ export async function commitImport(
 }
 
 /**
- * The user's latest import, with live intent tallies for the progress bar.
+ * One of the user's TV Time imports, with live intent tallies for the progress bar.
  * Read-only and RLS-scoped; polled by the client while a job is open, so
  * it deliberately performs no writes and no revalidation.
  */
-export async function getImportStatus(): Promise<ImportStatus | null> {
+export async function getImportStatus(
+  jobId: number
+): Promise<ImportStatus | null> {
   const supabase = await createClient();
   const { data: job, error } = await supabase
     .from("import_jobs")
     .select("id, source, status, counts, created_at, finished_at")
     .eq("kind", "tvtime")
     .neq("status", "undone")
-    .order("created_at", { ascending: false })
-    .limit(1)
+    .eq("id", jobId)
     .maybeSingle();
   fail("load the import status", error);
   if (!job) return null;

@@ -276,6 +276,18 @@ describe("titles in a language the catalogue lacks", () => {
     ]);
   });
 
+  it("does so when every reading of the lines finds the same show", async () => {
+    const chosen: TitleSource = {
+      ...source([other]),
+      findShows: async (query) => [{ ...other.title, name: query }],
+    };
+    expect(await match(rows, chosen)).toEqual([
+      "check harbour 2x1 order",
+      "check harbour 2x2 order",
+      "check harbour 2x3 order",
+    ]);
+  });
+
   it("leaves half a season alone", async () => {
     expect(await match(rows.slice(1), source([other]))).toEqual([
       "not found harbour",

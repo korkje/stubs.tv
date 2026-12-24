@@ -3,26 +3,54 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Avatar, DropdownMenu, Flex, IconButton } from "@radix-ui/themes";
-import { ExitIcon, GearIcon } from "@radix-ui/react-icons";
+import {
+  Avatar,
+  DropdownMenu,
+  Flex,
+  IconButton,
+  VisuallyHidden,
+} from "@radix-ui/themes";
+import { DownloadIcon, ExitIcon, GearIcon } from "@radix-ui/react-icons";
 import { signout } from "@/app/login/actions";
 import { clearRecentTitles } from "@/lib/recent-titles";
 
 /**
- * The account menu: settings, theme, sign out. Theme selection
+ * The account menu: settings, imports, theme, sign out. Theme selection
  * lives here rather than on the profile — people legitimately want dark on
  * one machine and light on another, so it stays a device preference
  * (next-themes/localStorage), not a synced setting.
  */
-export function UserMenu({ initial }: { initial: string }) {
+export function UserMenu({
+  initial,
+  importWaits,
+}: {
+  initial: string;
+  importWaits: boolean;
+}) {
   const { theme, setTheme } = useTheme();
   const router = useRouter();
 
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger>
-        <IconButton variant="ghost" radius="full" aria-label="Account menu">
-          <Avatar size="2" radius="full" fallback={initial} variant="soft" color="amber" />
+        <IconButton
+          variant="ghost"
+          radius="full"
+          aria-label={
+            importWaits
+              ? "Account menu, an import waits for you"
+              : "Account menu"
+          }
+          className="user-menu"
+          data-waits={importWaits}
+        >
+          <Avatar
+            size="2"
+            radius="full"
+            fallback={initial}
+            variant="soft"
+            color="amber"
+          />
         </IconButton>
       </DropdownMenu.Trigger>
       <DropdownMenu.Content
@@ -33,11 +61,27 @@ export function UserMenu({ initial }: { initial: string }) {
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         {/* Icons trail on the right so the labels stay flush left.
-            Import lives under Settings as its own tab. */}
+            The dot says that an import waits for answers. */}
         <DropdownMenu.Item asChild>
           <Link href="/app/settings">
             <Flex align="center" justify="between" gap="5" width="100%">
               Settings <GearIcon />
+            </Flex>
+          </Link>
+        </DropdownMenu.Item>
+        <DropdownMenu.Item asChild>
+          <Link href="/app/import">
+            <Flex align="center" justify="between" gap="5" width="100%">
+              <span>
+                Imports
+                {importWaits && (
+                  <>
+                    <span className="menu-dot" aria-hidden />
+                    <VisuallyHidden>, waiting for you</VisuallyHidden>
+                  </>
+                )}
+              </span>
+              <DownloadIcon />
             </Flex>
           </Link>
         </DropdownMenu.Item>
