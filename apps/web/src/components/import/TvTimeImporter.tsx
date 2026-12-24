@@ -26,6 +26,7 @@ import {
   type ParseResult,
 } from "@stubs/tvtime-import";
 import { commitImport } from "@/lib/import/actions";
+import { FileField } from "./FileField";
 import { readArchive, WrongPasswordError } from "./readArchive";
 
 /**
@@ -107,26 +108,21 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
           <Flex align="start" gap="2">
             <LockClosedIcon width={20} height={20} style={{ flexShrink: 0 }} />
             <Text size="2" color="gray">
-              The export is read in your browser. The ZIP and its
-              password never leave your machine — only show ids, episode
-              numbers, dates and film titles are sent if you import.
+              The export is read in your browser. The ZIP and its password never
+              leave your machine — only show ids, episode numbers, dates and
+              film titles are sent if you import.
             </Text>
           </Flex>
 
-          <label className="file-field">
-            <Text as="div" size="2" mb="1" weight="medium">
-              Your TV Time export (.zip, or a Liberator .json)
-            </Text>
-            <input
-              type="file"
-              accept=".zip,.json,application/zip,application/json"
-              onChange={(event) => {
-                setFile(event.currentTarget.files?.[0] ?? null);
-                setResult(null);
-                setError(null);
-              }}
-            />
-          </label>
+          <FileField
+            label="Your TV Time export (.zip, or a Liberator .json)"
+            accept=".zip,.json,application/zip,application/json"
+            onChoose={(chosen) => {
+              setFile(chosen);
+              setResult(null);
+              setError(null);
+            }}
+          />
 
           <label>
             <Text as="div" size="2" mb="1" weight="medium">

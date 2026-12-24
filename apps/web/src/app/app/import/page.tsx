@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { Box, Container, Flex, Heading, Text } from "@radix-ui/themes";
+import {
+  Box,
+  Container,
+  Flex,
+  Heading,
+  Separator,
+  Text,
+} from "@radix-ui/themes";
 import { ChevronRightIcon } from "@radix-ui/react-icons";
 import { FadeIn } from "@/components/FadeIn";
 import { HistoryImporter } from "@/components/import/HistoryImporter";
@@ -95,6 +102,7 @@ export default async function ImportsPage() {
                 </Text>
                 <HistoryImporter mode="app" />
               </Box>
+              <Separator size="4" />
               <Box>
                 <Heading as="h2" size="4" mb="1">
                   Import from TV Time
