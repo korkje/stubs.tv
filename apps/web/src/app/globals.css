@@ -760,24 +760,35 @@ form + .settings-section {
 }
 
 /* The browser's file input, with its button dressed as a soft Button. */
-.file-field input {
-  max-width: 100%;
-  font: inherit;
-  font-size: var(--font-size-2);
-  color: var(--gray-11);
+.file-field {
+  position: relative;
+  display: block;
+  cursor: pointer;
 }
 
-.file-field input::file-selector-button {
-  height: var(--space-6);
-  margin-right: var(--space-3);
+/* Unseen, but still there for the keyboard and screen readers. */
+.file-field input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.file-field-button {
+  flex-shrink: 0;
   padding: 0 var(--space-3);
-  border: 0;
   border-radius: var(--radius-3);
   background: var(--accent-a3);
   color: var(--accent-a11);
-  font: inherit;
+  font-size: var(--font-size-2);
   font-weight: 500;
-  cursor: pointer;
+  line-height: var(--space-6);
+}
+
+.file-field input:focus-visible ~ * .file-field-button {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 2px;
 }
 
 /* How to get a file to import, folded until asked for. */

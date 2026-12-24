@@ -30,6 +30,7 @@ import {
 } from "@/lib/import/history-file";
 import { startInboxImport } from "@/lib/import/inbox-actions";
 import { count, list, number } from "@/lib/import/inbox-text";
+import { FileField } from "./FileField";
 
 const SKIPPED: Record<SkipReason, string> = {
   title: "no title",
@@ -76,7 +77,7 @@ export function HistoryImporter({ mode }: { mode: "public" | "app" }) {
     }
   };
 
-  const choose = async (chosen: File | undefined) => {
+  const choose = async (chosen: File | null) => {
     setText(null);
     setFile(null);
     setDayFirst(null);
@@ -127,91 +128,92 @@ export function HistoryImporter({ mode }: { mode: "public" | "app" }) {
     <Flex direction="column" gap="5">
       <Frame>
         <Flex direction="column" gap="4" p={inset}>
-          <label className="file-field">
-            <Text as="div" size="2" mb="1" weight="medium">
-              Your history (.csv)
-            </Text>
-            <input
-              type="file"
+          <Box>
+            <FileField
+              label="Your history (.csv)"
               accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values"
-              onChange={(event) => choose(event.currentTarget.files?.[0])}
+              onChoose={choose}
             />
-            <Text as="div" size="1" color="gray" mt="1">
+            <Text as="p" size="1" color="gray" mt="1">
               Read in your browser. Titles, numbers and dates are sent if you
               import, and nothing else.
             </Text>
-          </label>
-          <Box>
-            <details className="import-help">
-              <summary>Get it from Netflix</summary>
-              <ol>
-                <li>
-                  In a web browser, sign in to Netflix and open your{" "}
-                  <a
-                    href="https://www.netflix.com/account"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    account
+          </Box>
+          {/* Of no more use once there is a file. */}
+          {!file && (
+            <Box>
+              <details className="import-help">
+                <summary>Get it from Netflix</summary>
+                <ol>
+                  <li>
+                    In a web browser, sign in to Netflix and open your{" "}
+                    <a
+                      href="https://www.netflix.com/account"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      account
+                    </a>
+                    .
+                  </li>
+                  <li>
+                    Under Profiles, choose the one whose history you want, then
+                    Watch history.
+                  </li>
+                  <li>
+                    Choose Download All at the bottom of the page. For more
+                    profiles, do the same for each.
+                  </li>
+                </ol>
+              </details>
+              <details className="import-help">
+                <summary>Make a list yourself</summary>
+                <p>
+                  For any other service, use a spreadsheet saved as CSV. The
+                  first line names the columns, in any order. Only the title is
+                  needed, but the more a line says, the surer we are of what it
+                  was.
+                </p>
+                <dl>
+                  <dt>title</dt>
+                  <dd>The movie or show</dd>
+                  <dt>type</dt>
+                  <dd>movie or episode</dd>
+                  <dt>season, episode</dt>
+                  <dd>Numbers</dd>
+                  <dt>episode_title</dt>
+                  <dd>The name of the episode</dd>
+                  <dt>year</dt>
+                  <dd>When it came out, to tell movies with one name apart</dd>
+                  <dt>watched_on</dt>
+                  <dd>The day, as 2026-01-31. Leave it empty if unknown</dd>
+                </dl>
+                <p>
+                  <a href="/example-history.csv" download>
+                    Download an example
+                  </a>
+                </p>
+              </details>
+              <details className="import-help">
+                <summary>Have your AI agent make it</summary>
+                <p>
+                  An agent that can use your browser can go through a service
+                  and write the list for you. Give it this:
+                </p>
+                <blockquote>{prompt}</blockquote>
+                <CopyButton text={prompt} />
+                <p>
+                  It should ask which profile to take, and leave signing in to
+                  you. Some services don’t allow automated access. It is your
+                  account, so that choice is yours. You can read{" "}
+                  <a href="/import/guide.md" target="_blank">
+                    what we tell the agent
                   </a>
                   .
-                </li>
-                <li>
-                  Under Profiles, choose the one whose history you want, then
-                  Watch history.
-                </li>
-                <li>
-                  Choose Download All at the bottom of the page. For more
-                  profiles, do the same for each.
-                </li>
-              </ol>
-            </details>
-            <details className="import-help">
-              <summary>Make a list yourself</summary>
-              <p>
-                For any other service, use a spreadsheet saved as CSV. The first
-                line names the columns, in any order. Only the title is needed,
-                but the more a line says, the surer we are of what it was.
-              </p>
-              <dl>
-                <dt>title</dt>
-                <dd>The movie or show</dd>
-                <dt>type</dt>
-                <dd>movie or episode</dd>
-                <dt>season, episode</dt>
-                <dd>Numbers</dd>
-                <dt>episode_title</dt>
-                <dd>The name of the episode</dd>
-                <dt>year</dt>
-                <dd>When it came out, to tell movies with one name apart</dd>
-                <dt>watched_on</dt>
-                <dd>The day, as 2026-01-31. Leave it empty if unknown</dd>
-              </dl>
-              <p>
-                <a href="/example-history.csv" download>
-                  Download an example
-                </a>
-              </p>
-            </details>
-            <details className="import-help">
-              <summary>Have your AI agent make it</summary>
-              <p>
-                An agent that can use your browser can go through a service and
-                write the list for you. Give it this:
-              </p>
-              <blockquote>{prompt}</blockquote>
-              <CopyButton text={prompt} />
-              <p>
-                It should ask which profile to take, and leave signing in to
-                you. Some services don’t allow automated access. It is your
-                account, so that choice is yours. You can read{" "}
-                <a href="/import/guide.md" target="_blank">
-                  what we tell the agent
-                </a>
-                .
-              </p>
-            </details>
-          </Box>
+                </p>
+              </details>
+            </Box>
+          )}
         </Flex>
       </Frame>
 
