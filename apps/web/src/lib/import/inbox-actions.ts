@@ -10,11 +10,11 @@ import { ensureMovieIngested } from "@/lib/metadata/ingest";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { requireWriteAccess } from "@/lib/plan";
-import { fitRun, matchToShow, readInbox, readLines } from "./inbox";
+import { fitRun, readInbox, readLines, readShow, readShowRows } from "./inbox";
 import { kickImportWorker } from "./kick";
 import { releaseImport, reserveImport, type ImportRefused } from "./reserve";
 import { checkRows, checkSource, queueRows, type SentRow } from "./rows";
-import type { Inbox, InboxCounts, InboxLine } from "./types";
+import type { Inbox, InboxCounts, InboxLine, ShowChoice } from "./types";
 
 function fail(context: string, error: { message: string } | null): void {
   if (error) throw new Error(`Could not ${context}: ${error.message}`);
@@ -155,35 +155,59 @@ const TOO_MANY: ImportRefused = {
 };
 
 /**
- * The user says which show a bundle is. Its rows are matched again with only
- * that one to choose from, and then wait as what they became.
+ * The user says which show a bundle is: its lines, beside the episodes they
+ * can be. Null if the show is gone. Changes nothing in the import.
  */
-export async function pickShow(
+export async function openShow(
   jobId: number,
   bundle: string,
   seriesId: number
-): Promise<
-  { inbox: Inbox | null; placed: number; of: number } | ImportRefused
-> {
+): Promise<ShowChoice | null | ImportRefused> {
   const { supabase, userId } = await requireWriteAccess();
   if (!(await mayCallProvider("title", userId))) return TOO_MANY;
-  const rows = await matchToShow(
+  return readShow(supabase, checkId(jobId), String(bundle), checkId(seriesId));
+}
+
+/**
+ * Adds the lines of a bundle that the user gave an episode. The others wait
+ * on, as lines of that show.
+ */
+export async function answerShow(
+  jobId: number,
+  bundle: string,
+  seriesId: number,
+  picks: { id: number; season: number; number: number }[]
+): Promise<Inbox | null> {
+  const { supabase, userId } = await requireWriteAccess();
+  if (!Array.isArray(picks) || picks.length === 0)
+    throw new Error("Invalid episodes");
+  const picked = new Map(
+    picks.map(({ id, season, number }) => [
+      checkId(id),
+      { season: checkId(season), number: checkId(number) },
+    ])
+  );
+  const rows = await readShowRows(
     supabase,
     checkId(jobId),
     String(bundle),
     checkId(seriesId)
   );
-  const placed = rows.filter((row) => row.match !== "not-found").length;
-  if (placed > 0) {
-    const { error } = await createServiceClient().rpc("import_answer_rows", {
-      p_user_id: userId,
-      p_job_id: jobId,
-      p_rows: rows,
-      p_add: false,
-    });
-    fail("save the show", error);
-  }
-  return { inbox: await readInbox(supabase, jobId), placed, of: rows.length };
+  const { error } = await createServiceClient().rpc("import_answer_rows", {
+    p_user_id: userId,
+    p_job_id: jobId,
+    p_rows: rows.map(({ id }) => ({
+      id,
+      seriesId,
+      ...(picked.has(id!)
+        ? { match: "check", ...picked.get(id!) }
+        : { match: "not-found" }),
+    })),
+    p_add: true,
+  });
+  fail("add the episodes", error);
+  refreshOthers();
+  return readInbox(supabase, jobId);
 }
 
 /** How much of a run without a name a show explains. Changes nothing. */

@@ -20,11 +20,12 @@ import { formatDay } from "@/lib/format";
 import {
   addImportRows,
   addRun,
+  answerShow,
   dropImportRows,
   followFromImport,
   getInbox,
+  openShow,
   pickFilm,
-  pickShow,
   tryRun,
 } from "@/lib/import/inbox-actions";
 import {
@@ -32,12 +33,14 @@ import {
   datesText,
   list,
   number,
+  searchName,
   seasonsText,
   sentName,
   whyText,
 } from "@/lib/import/inbox-text";
-import type { Inbox, InboxBundle } from "@/lib/import/types";
+import type { Inbox, InboxBundle, ShowChoice } from "@/lib/import/types";
 import type { SearchHit } from "@/lib/search/types";
+import { EpisodePicker } from "./EpisodePicker";
 import { InboxRow } from "./InboxRow";
 import { SeenLines } from "./SeenLines";
 import { TitlePicker } from "./TitlePicker";
@@ -57,6 +60,8 @@ interface Picking {
   /** A run is tried first, and only added when its seasons fit. */
   fit?: { hit: SearchHit; fits: number; of: number; seasons: number[] } | null;
   message?: string;
+  /** The show is known, and its lines are being given their episodes. */
+  choice?: ShowChoice;
 }
 
 /**
@@ -159,25 +164,25 @@ export function ImportInbox({
         setPicking(null);
       return;
     }
+    await open(bundle, hit.id);
+  };
+
+  /** Shows a bundle's lines beside the episodes of a show. */
+  const open = async (bundle: InboxBundle, seriesId: number) => {
     setBusy(bundle.id);
+    setNote(null);
+    // Without the search open there is no other place to say it.
+    const refuse = (message: string) =>
+      picking ? setPicking({ bundle, message }) : setNote(message);
     try {
-      const result = await pickShow(jobId, bundle.id, hit.id);
-      if ("refused" in result)
-        return setPicking({ bundle, message: result.refused });
-      if (result.placed === 0)
-        return setPicking({
-          bundle,
-          message: `None of these are episodes of ${hit.name} that we know.`,
-        });
-      if (result.inbox) setInbox(result.inbox);
-      setPicking(null);
-      setNote(
-        result.placed === result.of
-          ? `Matched all ${number(result.of)} to ${hit.name}. Look them over above.`
-          : `Matched ${number(result.placed)} of ${number(result.of)} to ${hit.name}. Look them over above.`
-      );
+      const choice = await openShow(jobId, bundle.id, seriesId);
+      if (!choice) refuse(FAILED);
+      else if ("refused" in choice) refuse(choice.refused);
+      else if (choice.episodes.length === 0)
+        refuse(`We don’t know any episodes of ${choice.show.name}.`);
+      else setPicking({ bundle, choice });
     } catch {
-      setPicking({ bundle, message: FAILED });
+      refuse(FAILED);
     } finally {
       setBusy(null);
     }
@@ -352,13 +357,15 @@ export function ImportInbox({
               actions={
                 <>
                   {button(b, "Add", () => add(b), true)}
-                  {button(b, "Another show", () => setPicking({ bundle: b }))}
+                  {button(b, "Go through", () => open(b, b.series!.id))}
                   {button(b, "Leave out", () => leaveOut(b))}
                 </>
               }
             >
               {count(b.titles, "episode")}, {seasonsText(b.seasons)}.{" "}
               {whyText(b.whys)}
+              {b.unplaced > 0 &&
+                ` For ${count(b.unplaced, "more line")} we don’t know the episode.`}
             </InboxRow>
           )
         }
@@ -395,7 +402,7 @@ export function ImportInbox({
 
       <Section
         title="Not found"
-        text="We don’t know these by the name in the file. You can look them up, or leave them."
+        text="We don’t know these by the names in the file. You can look them up, or leave them."
         items={by("not-found")}
       >
         {(b) => (
@@ -404,7 +411,14 @@ export function ImportInbox({
             name={b.series?.name ?? sentName(b)}
             actions={
               <>
-                {button(b, "Look up", () => setPicking({ bundle: b }), true)}
+                {b.series
+                  ? button(
+                      b,
+                      "Pick episodes",
+                      () => open(b, b.series!.id),
+                      true
+                    )
+                  : button(b, "Look up", () => setPicking({ bundle: b }), true)}
                 {button(b, "Leave out", () => leaveOut(b))}
               </>
             }
@@ -412,7 +426,8 @@ export function ImportInbox({
             {[
               b.lines > 1 && count(b.lines, "line"),
               datesText(b.first, b.last),
-              b.series && "we know the show, but not these episodes",
+              b.series &&
+                `we know the show, but not ${b.lines === 1 ? "this episode" : "these episodes"}`,
             ]
               .filter(Boolean)
               .join(", ")}
@@ -459,7 +474,28 @@ export function ImportInbox({
         </Flex>
       )}
 
-      {picking && (
+      {picking?.choice && (
+        <EpisodePicker
+          key={`${picking.bundle.id}-${picking.choice.show.id}`}
+          choice={picking.choice}
+          busy={busy !== null}
+          failed={picking.message}
+          onAdd={async (picks) => {
+            const { bundle, choice } = picking;
+            const { id } = choice!.show;
+            if (
+              await answer(bundle.id, () =>
+                answerShow(jobId, bundle.id, id, picks)
+              )
+            )
+              setPicking(null);
+            else setPicking({ ...picking, message: FAILED });
+          }}
+          onOther={() => setPicking({ bundle: picking.bundle })}
+          onClose={() => setPicking(null)}
+        />
+      )}
+      {picking && !picking.choice && (
         <TitlePicker
           key={picking.bundle.id}
           title={
@@ -475,11 +511,10 @@ export function ImportInbox({
           suggestion={
             picking.bundle.match === "nameless"
               ? ""
-              : sentName(picking.bundle).split(": ")[0]
+              : searchName(picking.bundle)
           }
           kind={
-            picking.bundle.match === "nameless" ||
-            (picking.bundle.match === "check" && !picking.bundle.films)
+            picking.bundle.match === "nameless" || picking.bundle.series
               ? "series"
               : undefined
           }

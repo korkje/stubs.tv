@@ -164,7 +164,8 @@ TV Time's imports keep their own queue, `import_watch_intents` and
 `import_movie_intents`. The functions that match, add, drop and undo are in
 migration `20261224170000_import_inbox.sql`. What the inbox reads (the
 `import_waiting` view, `import_inbox()`, `import_overview()`) and its answers
-are in `20261224200000_import_inbox_page.sql` (ADR-0029).
+are in `20261224200000_import_inbox_page.sql` (ADR-0029), and
+`20261224210000_import_one_answer_per_show.sql` for how rows are bundled.
 
 ## Signup policy
 

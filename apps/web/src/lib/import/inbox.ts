@@ -5,6 +5,7 @@ import {
   languagesOf,
   matchGroup,
   runLengths,
+  seasonOf,
   type HistoryRow,
   type TitleSource,
 } from "@stubs/title-match";
@@ -12,7 +13,14 @@ import { ensureSeriesIngested } from "@/lib/metadata/ingest";
 import { getMetadataProvider } from "@/lib/metadata/provider";
 import type { createClient } from "@/lib/supabase/server";
 import { createTitleSource } from "./title-source";
-import type { Inbox, InboxBundle, InboxCounts, InboxLine } from "./types";
+import { episodeKey } from "./episodes";
+import type {
+  Inbox,
+  InboxBundle,
+  InboxCounts,
+  InboxLine,
+  ShowChoice,
+} from "./types";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -74,7 +82,7 @@ const COLUMNS =
 async function readRows(
   supabase: Client,
   jobId: number,
-  bundle: string | null
+  bundle: string | string[] | null
 ) {
   const read = (from: number) =>
     (bundle === null
@@ -88,8 +96,8 @@ async function readRows(
       .eq("job_id", jobId)
       .order("position")
       .range(from, from + PAGE - 1);
-  const ofBundle = (id: string) =>
-    supabase.from("import_waiting").select(COLUMNS).eq("bundle", id);
+  const ofBundle = (ids: string | string[]) =>
+    supabase.from("import_waiting").select(COLUMNS).in("bundle", [ids].flat());
 
   const rows: NonNullable<Awaited<ReturnType<typeof read>>["data"]> = [];
   for (;;) {
@@ -100,13 +108,20 @@ async function readRows(
   }
 }
 
-/** The same, as the matcher takes them. */
-async function readHistory(
+/**
+ * What is settled together when a bundle is said to be a show: its rows, and
+ * those already known to be of that show. A file can have it by two names.
+ */
+export const readShowRows = (
   supabase: Client,
   jobId: number,
-  bundle: string
-): Promise<HistoryRow[]> {
-  return (await readRows(supabase, jobId, bundle)).map((row) => ({
+  bundle: string,
+  seriesId: number
+) => readRows(supabase, jobId, [bundle, `show-${seriesId}`]);
+
+/** The same, as the matcher takes them. */
+const toHistory = (rows: Awaited<ReturnType<typeof readRows>>): HistoryRow[] =>
+  rows.map((row) => ({
     id: row.id!,
     title: row.title ?? "",
     type: row.type as HistoryRow["type"],
@@ -116,7 +131,6 @@ async function readHistory(
     year: row.year,
     watchedOn: row.watched_on,
   }));
-}
 
 /** What a bundle holds. Null for what was in the library already, of any show. */
 export async function readLines(
@@ -167,14 +181,31 @@ export async function readLines(
   }));
 }
 
-/** The user said which show a bundle is. What its rows are, as stored. */
-export async function matchToShow(
+/** A show's episodes in order, specials first. */
+async function readEpisodes(supabase: Client, seriesId: number) {
+  const read = (from: number) =>
+    supabase
+      .from("episodes")
+      .select("id, season:season_number, number, name")
+      .eq("series_id", seriesId)
+      .order("season_number")
+      .order("number")
+      .range(from, from + PAGE - 1);
+  const episodes: NonNullable<Awaited<ReturnType<typeof read>>["data"]> = [];
+  for (;;) {
+    const { data, error } = await read(episodes.length);
+    fail("load the episodes", error);
+    episodes.push(...data!);
+    if (data!.length < PAGE) return episodes;
+  }
+}
+
+/** What a bundle's rows are, given that they are all of one show. */
+async function matchToShow(
   supabase: Client,
-  jobId: number,
-  bundle: string,
+  rows: HistoryRow[],
   seriesId: number
 ) {
-  const rows = await readHistory(supabase, jobId, bundle);
   const { data: external, error } = await supabase
     .from("external_ids")
     .select("provider_id")
@@ -205,16 +236,84 @@ export async function matchToShow(
     findMovies: async () => [],
     getEpisodes: titles.getEpisodes,
   };
-  const matches = await matchGroup(rows, only);
-  return matches.map((match) => ({
-    id: match.row.id,
-    match:
-      match.kind === "episode" ? (match.sure ? "sure" : "check") : "not-found",
-    seriesId,
-    ...(match.kind === "episode"
-      ? { why: match.why, season: match.season, number: match.number }
-      : {}),
-  }));
+  return matchGroup(rows, only);
+}
+
+/**
+ * All of a bundle's rows (readShowRows) beside the episodes of the show they are said to be,
+ * with those we could place ourselves filled in. Null if there is no such show.
+ */
+export async function readShow(
+  supabase: Client,
+  jobId: number,
+  bundle: string,
+  seriesId: number
+): Promise<ShowChoice | null> {
+  const stored = await readShowRows(supabase, jobId, bundle, seriesId);
+  const rows = toHistory(stored);
+  const matches = await matchToShow(supabase, rows, seriesId);
+  // Those are stored by now, if they weren't.
+  const [{ data: show, error }, episodes] = await Promise.all([
+    supabase.from("series").select("id, name").eq("id", seriesId).maybeSingle(),
+    readEpisodes(supabase, seriesId),
+  ]);
+  fail("load the show", error);
+  if (!show) return null;
+
+  const own = new Set(rows.map((row) => row.id));
+  const taken = new Set<number>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error: takenError } = await supabase
+      .from("import_rows")
+      .select("id, entity_id")
+      .eq("job_id", jobId)
+      .eq("series_id", seriesId)
+      .eq("entity_type", "episode")
+      .in("status", ["waiting", "added", "seen"])
+      .order("id")
+      .range(from, from + PAGE - 1);
+    fail("load what the import has of the show", takenError);
+    for (const row of data!) if (!own.has(row.id)) taken.add(row.entity_id!);
+    if (data!.length < PAGE) break;
+  }
+
+  const placed = new Map(
+    matches.map((match) => [
+      match.row.id,
+      match.kind === "episode" ? episodeKey(match) : null,
+    ])
+  );
+  // The first match had all of the show's rows to go by, so it knew better.
+  const ofShow = new Map(episodes.map((e) => [e.id, episodeKey(e)]));
+  for (const row of stored) {
+    const key =
+      row.entity_type === "episode" ? ofShow.get(row.entity_id!) : undefined;
+    if (key) placed.set(row.id!, key);
+  }
+  const known = new Set(ofShow.values());
+  return {
+    show,
+    lines: rows.map((row) => {
+      const key = placed.get(row.id) ?? null;
+      return {
+        id: row.id,
+        title: [row.title, row.episodeTitle].filter(Boolean).join(": "),
+        watchedOn: row.watchedOn,
+        season: seasonOf(row),
+        episode: key !== null && known.has(key) ? key : null,
+      };
+    }),
+    episodes: [
+      ...episodes.filter((e) => e.season > 0),
+      ...episodes.filter((e) => e.season === 0),
+    ].map(({ id, season, number, name }) => ({
+      key: episodeKey({ season, number }),
+      season,
+      number,
+      name,
+      taken: taken.has(id),
+    })),
+  };
 }
 
 /** The rows of a run without a name that fit a show, or null if none do. */
@@ -224,26 +323,18 @@ export async function fitRun(
   bundle: string,
   seriesId: number
 ) {
-  const rows = await readHistory(supabase, jobId, bundle);
+  const rows = toHistory(await readRows(supabase, jobId, bundle));
   await ensureSeriesIngested(seriesId);
 
-  const episodes: { season: number; number: number }[] = [];
-  for (;;) {
-    const { data, error } = await supabase
-      .from("episodes")
-      .select("season:season_number, number")
-      .eq("series_id", seriesId)
-      .order("season_number")
-      .order("number")
-      .range(episodes.length, episodes.length + PAGE - 1);
-    fail("load the episodes", error);
-    episodes.push(...data!);
-    if (data!.length < PAGE) break;
-  }
-
+  const episodes = await readEpisodes(supabase, seriesId);
   const fitting = assignRun(
     rows,
-    episodes.map((e) => ({ ...e, aired: null, names: [] }))
+    episodes.map(({ season, number }) => ({
+      season,
+      number,
+      aired: null,
+      names: [],
+    }))
   );
   return fitting && { rows: fitting, of: rows.length };
 }

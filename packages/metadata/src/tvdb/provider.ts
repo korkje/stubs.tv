@@ -29,6 +29,7 @@ import {
   mapSeries,
   pickBackdrop,
 } from "./map";
+import { withoutSmallWords } from "./small-words";
 
 /** Guard against a malformed `links.next` chain looping forever. */
 const MAX_EPISODE_PAGES = 20;
@@ -95,6 +96,27 @@ export function createTvdbProvider(apiKey: string): MetadataProvider {
     return episodes;
   }
 
+  /** One kind's hits, in the order they come. */
+  async function searchFor(
+    type: "series" | "movie",
+    query: string,
+    limit: number
+  ): Promise<TvdbSearchResult[]> {
+    const ask = async (text: string) => {
+      const params = new URLSearchParams({
+        query: text,
+        type,
+        limit: String(limit),
+      });
+      const body = await client.get<TvdbSearchResult[]>(`/search?${params}`);
+      return body?.data ?? [];
+    };
+    const hits = await ask(query);
+    if (hits.length > 0) return hits;
+    const shorter = withoutSmallWords(query);
+    return shorter === null ? hits : ask(shorter);
+  }
+
   return {
     name: "tvdb",
 
@@ -106,18 +128,13 @@ export function createTvdbProvider(apiKey: string): MetadataProvider {
       // /search fills its result slots with every entity type, and a query
       // matching many people ("Conan") starves the shows and films we are
       // actually after down to a hit or two.
-      const [series, movies] = await Promise.all(
-        (["series", "movie"] as const).map((type) => {
-          const params = new URLSearchParams({
-            query: trimmed,
-            type,
-            limit: String(options?.limit ?? 20),
-          });
-          return client.get<TvdbSearchResult[]>(`/search?${params}`);
-        })
-      );
+      const limit = options?.limit ?? 20;
+      const [series, movies] = await Promise.all([
+        searchFor("series", trimmed, limit),
+        searchFor("movie", trimmed, limit),
+      ]);
 
-      return [...(series?.data ?? []), ...(movies?.data ?? [])]
+      return [...series, ...movies]
         .map(mapSearchResult)
         .filter((r): r is SearchResult => r !== null);
     },
@@ -148,13 +165,7 @@ export function createTvdbProvider(apiKey: string): MetadataProvider {
     async findTitles(kind, query, options): Promise<NamedTitle[]> {
       const trimmed = query.trim();
       if (!trimmed) return [];
-      const params = new URLSearchParams({
-        query: trimmed,
-        type: kind,
-        limit: String(options?.limit ?? 15),
-      });
-      const body = await client.get<TvdbSearchResult[]>(`/search?${params}`);
-      return (body?.data ?? [])
+      return (await searchFor(kind, trimmed, options?.limit ?? 15))
         .map(mapNamedTitle)
         .filter((title): title is NamedTitle => title !== null);
     },

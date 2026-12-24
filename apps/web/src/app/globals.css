@@ -1168,6 +1168,44 @@ number-flow-react {
   }
 }
 
+.episode-button {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.episode-button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What the list scrolls to is measured from its own top. */
+.episode-list {
+  position: relative;
+  height: min(420px, 50dvh);
+}
+
+.episode-season {
+  position: sticky;
+  top: 0;
+  padding: var(--space-2);
+  background: var(--color-panel-solid);
+}
+
+.picker-hit[aria-pressed="true"] {
+  background: var(--accent-a3);
+}
+
+/* Stays in sight below a long list, over the dialog's own padding. */
+.episode-picker-end {
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-top: 1px solid var(--gray-a4);
+  background: var(--color-panel-solid);
+}
+
 .picker-fit {
   padding: var(--space-3);
   border-radius: var(--radius-3);
