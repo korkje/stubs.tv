@@ -1,0 +1,222 @@
+# Plan: import from anywhere, through an inbox
+
+Status: **proposed**, 2026-12-24. Nothing is built. The decisions at the end
+have a suggestion each, and need the owner's answer first.
+
+## What it is
+
+One way to take in watch history from any service, instead of an importer for
+each. Something produces a list of titles and dates: a file from the service,
+a spreadsheet, or the user's own AI agent. We match the list against
+TheTVDB and put the result in an **inbox**. Nothing counts as seen until the
+user accepts it, and an accepted import can be undone.
+
+Two ways in, one after the other, on the same core:
+
+1. **A file.** Our own small CSV format, Netflix's own file as it is, and a
+   guide that tells an agent how to write ours.
+2. **An MCP server**, so an agent can send the list itself, and later only
+   what is new. Built only if people use the first.
+
+The TV Time import stays as it is. Its episodes carry TheTVDB's ids, so there
+is little to match or ask about.
+
+### Not in this plan
+
+- Signing in to, or fetching from, a streaming service ourselves.
+- Plex and Jellyfin. They can tell us when something was watched, which needs
+  no agent, and is a plan of its own.
+- Importers for Trakt, Letterboxd or IMDb. An agent or a spreadsheet can turn
+  their exports into our CSV. If many ask for one, it is a small reader on top.
+
+## What a real file showed
+
+A throwaway matcher, run on one Netflix file of 3,311 rows from eleven years,
+with a Norwegian profile. Titles were looked up in TheTVDB, nothing was saved.
+
+| Result | Rows | |
+|---|---|---|
+| Matched to an episode | 2,390 | 72% |
+| Matched to one film | 188 | 6% |
+| Film with several candidates | 36 | 1% |
+| Not found | 349 | 11% |
+| No show name, only " : Episode 23" | 347 | 10% |
+| Trailer | 1 | |
+
+Of the 2,964 rows that have a name, 87% matched. What it taught:
+
+- **Many titles are translated**, for shows and episodes. TheTVDB has some
+  Norwegian episode titles, but often not the Norwegian name of the show. This
+  is behind most of what was not found.
+- **At least 13 matches were wrong**, found by reading samples, so there may
+  be more. Eight came from guessing by order: a season's episodes landed on
+  another show with a similar name and the same number of episodes.
+- **An air date is a useful check.** Refusing anything watched before it aired
+  removed most of the matches to one wrong show.
+- **Nameless rows can be recovered with one question.** They come in runs, and
+  the length of each season in a run is close to a fingerprint: one run fitted
+  a seven-season show exactly.
+- **It took about 2,550 calls to TheTVDB**, on the key all accounts share. The
+  test was wasteful, but matching has to run in the background and at a
+  measured pace.
+- **The file does not say how much was watched.** Two minutes looks like a
+  whole film. Only the user can tell.
+
+## How it works
+
+### The row
+
+Every way in produces the same row. Only `title` is required.
+
+| Column | |
+|---|---|
+| `title` | The film or show, or the service's whole line |
+| `type` | `movie` or `episode`, if known |
+| `season`, `episode` | Numbers, if known |
+| `episode_title` | |
+| `year` | Release year, which settles most films with the same name |
+| `watched_on` | `YYYY-MM-DD`. Empty is fine: seen, date unknown |
+
+`source` ("Netflix") and `profile` belong to the import, not the row: **one
+import is one profile**. The user picks the profile and may name it as they
+like. We never guess whose history it is.
+
+Files are parsed in the browser (ADR-0015), and only these fields are sent.
+Netflix's file is the one format we read directly, since it is two columns and
+easy to get. Its dates look like 12/15/26, so a file where day and month can't
+be told apart gets a question, not a guess.
+
+### Matching
+
+A pure package, `packages/title-match`, given the rows and a way to look
+titles up. It answers with one of:
+
+- **Sure.** The show's name is an exact match in some language, and so is the
+  episode's title, or its season and number are given. Exactly one candidate,
+  and it had aired by then. Films: one exact match, or one with the right year.
+- **Check.** A likely answer that we say is a guess: nearly the same title,
+  several films with the name, or placed by its order in the season.
+- **Not found**, kept and shown.
+
+"Sure" must stay strict. A wrong film in someone's history is worse than a
+missing one, which is already the rule for TV Time's films.
+
+It runs in the import worker, one show at a time, sharing the clock with other
+imports (ADR-0022). Shows already in our catalogue are tried first. Titles in
+other languages are fetched while matching and not stored.
+
+### The inbox
+
+`/app/import`, linked from Settings and, while something waits, from the feed.
+
+- **Sure** first, one line per show ("8 episodes, season 1") that opens into
+  its episodes, with one button to add all of them.
+- **Check**: our guess beside what the file said. Accept, pick another, or
+  drop. One answer covers the whole show or season.
+- **No name**: one question per run, "Which show is this?". Pick a show, and
+  we say whether its seasons fit.
+- **Not found**: search, or leave it.
+- Titles already seen are counted, not asked about, and keep the date they
+  have.
+- Anything can be left out, for what was only tried, or watched by others.
+
+TheTVDB is credited, as wherever its data shows.
+
+**Undo.** Each watch remembers the import that added it. Undo removes exactly
+those, and nothing the user marked themselves.
+
+**Sending the same thing twice is harmless.** A row is recognised by source,
+profile, title and date, and is not asked about again, dropped ones included.
+A new file in another language has new titles, but those match episodes that
+are already seen.
+
+### Storage
+
+- `import_jobs` gets a `review` state, outside the "one open import" rule, so
+  a waiting inbox does not block another import.
+- A new `import_rows` holds the rows, what they matched and what the user
+  chose. Read by its owner, written by the server only (ADR-0022).
+- `watches` gets a nullable `import_job_id`, for undo.
+- The titles as they were sent are deleted 30 days after an import is finished,
+  leaving a fingerprint to recognise repeats. Unanswered inboxes are deleted
+  after 90 days, and the page says so.
+- Export and deletion (ADR-0017), DATA-MODEL and PRIVACY follow with the same
+  migration.
+
+### Limits
+
+As ADR-0028: refused, never cut short. 20,000 rows per import, and five
+imports a day, as now. Matching gets a budget of calls to TheTVDB per run of
+the worker, so one big file can't slow the site for others.
+
+### The guide for agents
+
+A public Markdown page, `/import/guide.md`, and a page for people with a
+"Copy" button. It tells the agent to:
+
+1. Use the service's own export if it has one.
+2. Let the user sign in. Never ask for, type or store a password.
+3. List the profiles and **ask which are the user's**.
+4. Write one CSV per profile, in our format, with original or English titles,
+   and season and episode numbers where the service shows them.
+5. Leave out what it does not know. Never fill in a title, number or date by
+   guessing. Leave out trailers, and what was barely started if that shows.
+6. Say what it could not reach, so half a list is not taken for a whole one.
+
+The page also says plainly that some services don't allow automated access,
+and that it is the user's account and choice. Netflix is reported to be one of
+them. Its own terms have to be read before we write anything about it.
+
+### The MCP server, later
+
+The same import with no file. Three tools to start: send rows for a source and
+profile, ask how an import is going, and ask what was sent last, so a repeated
+task sends only what is new. **No tool accepts an import or deletes anything**:
+that stays with the person, on the site.
+
+To settle in its own plan:
+
+- **Sign-in.** Supabase Auth has an OAuth 2.1 server, in beta, meant for this.
+  An agent's token must not work as the user's own against our database API,
+  where it could delete everything. This decides whether we can use it.
+- Which agents can add a server that writes, and on which plans.
+- Whether TheTVDB's licence covers showing its data in someone's agent.
+
+## Work items
+
+Each is one pull request. Nothing is linked for users before the fourth.
+
+1. **`packages/title-match`** with unit tests on made-up rows for each lesson
+   above. No real file is ever committed; this repository is public.
+2. **Migration and worker**: the storage above, matching, accept and undo.
+3. **The inbox**, with an ADR for the decisions that held.
+4. **The file**: our CSV and Netflix's, on `/import` beside TV Time. As there,
+   seeing what a file contains is free and needs no account. Matching costs
+   lookups, so it needs an account that can write.
+5. **The guide.**
+6. **Look at the use**, then decide on the MCP server.
+
+## Done when
+
+- The same Netflix file gives at least 85% of named rows as sure or check.
+- Of 200 "sure" rows picked at random and read by hand, none is wrong.
+- Undo leaves the library exactly as it was, and importing the same file twice
+  changes nothing.
+- An agent given only the guide makes a file we accept, from a service without
+  an export.
+
+## Decisions
+
+1. **Must every import be accepted by hand?** Suggested: yes, to begin with.
+   One button takes all the sure ones. Letting sure matches through by
+   themselves only makes sense with repeated syncs.
+2. **Should imported shows be followed?** Suggested: no, but offer it at the
+   end for shows that are still running, with none picked. Following every
+   show someone once tried would fill the feed.
+3. **Do we store the profile's name?** Suggested: only what the user types,
+   and it may be empty. It can be the name of someone else in the house.
+4. **Where does the guide stop?** Suggested: general advice, with no steps for
+   named services. Those would go stale, and be instructions for something the
+   service may not allow.
+5. **Is TV Time moved to the inbox too?** Suggested: no. It works, and its
+   episodes match exactly.
