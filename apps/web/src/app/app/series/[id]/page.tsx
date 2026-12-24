@@ -3,7 +3,6 @@ import NumberFlow from "@number-flow/react";
 import {
   Badge,
   Box,
-  Card,
   Container,
   Flex,
   Grid,
@@ -12,6 +11,8 @@ import {
 } from "@radix-ui/themes";
 import { mayCallProvider } from "@/lib/account-limits";
 import { ensureSeriesIngested } from "@/lib/metadata/ingest";
+import { formatDate } from "@/lib/format";
+import { nextAiredBySeason, seasonState } from "@/lib/season-status";
 import { createClient } from "@/lib/supabase/server";
 import { signedInUserId } from "@/lib/supabase/user";
 import { Backdrop } from "@/components/Backdrop";
@@ -95,6 +96,17 @@ export default async function SeriesPage({
     timeZone: profile?.timezone ?? "UTC",
   }).format(new Date());
 
+  // What is still to come, soonest first. A failure is thrown: without it a
+  // season that is still airing would pass for finished.
+  const { data: coming, error: comingError } = await supabase
+    .from("episodes")
+    .select("season_number, aired")
+    .eq("series_id", seriesId)
+    .gt("aired", today)
+    .order("aired");
+  if (comingError) throw comingError;
+  const nextAired = nextAiredBySeason(coming);
+
   const settings = {
     specials: profile?.specials ?? "uncounted",
     bulkMarkSpecials: profile?.bulk_mark_specials ?? true,
@@ -157,6 +169,23 @@ export default async function SeriesPage({
     (row) => (row.season_number ?? 0) === activeNumber
   );
 
+  const stateOf = (row: (typeof orderedSeasons)[number]) =>
+    seasonState(row, {
+      nextAired: nextAired.get(row.season_number ?? 0),
+      seasons: orderedSeasons,
+      ended: series.status === "Ended",
+    });
+  const activeNext = nextAired.get(activeNumber);
+  const activeRelease = !activeSeason
+    ? null
+    : stateOf(activeSeason) === "upcoming"
+      ? activeNext
+        ? `Starts ${formatDate(activeNext)}`
+        : "No date yet"
+      : activeNext
+        ? `Next ${formatDate(activeNext)}`
+        : null;
+
   // Every tab names its season, and SeasonTabs writes the active one into a
   // bare URL: where the user left off moves as they mark, and the tab they
   // are on must not.
@@ -167,6 +196,7 @@ export default async function SeriesPage({
       label: number === 0 ? "Specials" : `Season ${number}`,
       href: `${path}?season=${number}`,
       done: (row.episode_count ?? 0) > 0 && (row.seen_count ?? 0) >= (row.episode_count ?? 0),
+      state: stateOf(row),
     };
   });
 
@@ -269,7 +299,16 @@ export default async function SeriesPage({
 
             <Flex align="center" justify="between" gap="3" wrap="wrap">
               <Text size="2" color="gray">
-                {activeSeason.seen_count ?? 0} of {activeSeason.episode_count ?? 0} seen
+                {/* Nothing out yet means nothing to have seen. Kept short, so
+                    the button stays on this line on a phone. */}
+                {[
+                  (activeSeason.aired_count ?? 0) > 0 || (activeSeason.seen_count ?? 0) > 0 || !activeRelease
+                    ? `${activeSeason.seen_count ?? 0} of ${activeSeason.episode_count ?? 0} seen`
+                    : null,
+                  activeRelease,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </Text>
               {(activeSeason.aired_count ?? 0) > 0 && (
                 <BulkMarkButtons
@@ -353,23 +392,21 @@ async function SeasonEpisodes({
   const seenIds = new Set((watched ?? []).map((row) => row.episode_id));
 
   return (
-    <Card>
-      <Box px="1">
-        <StaggerIn>
-          {(episodes ?? []).map((episode, index) => (
-            <EpisodeRow
-              key={episode.id}
-              episode={episode}
-              seen={seenIds.has(episode.id)}
-              revalidate={revalidate}
-              last={index === (episodes ?? []).length - 1}
-              synopsisMode={synopsisMode}
-              today={today}
-            />
-          ))}
-        </StaggerIn>
-      </Box>
-    </Card>
+    <Box>
+      <StaggerIn>
+        {(episodes ?? []).map((episode, index) => (
+          <EpisodeRow
+            key={episode.id}
+            episode={episode}
+            seen={seenIds.has(episode.id)}
+            revalidate={revalidate}
+            last={index === (episodes ?? []).length - 1}
+            synopsisMode={synopsisMode}
+            today={today}
+          />
+        ))}
+      </StaggerIn>
+    </Box>
   );
 }
 

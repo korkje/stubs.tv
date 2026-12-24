@@ -3,9 +3,10 @@
 import { useEffect, useRef, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckIcon } from "@radix-ui/react-icons";
+import { CheckIcon, ClockIcon } from "@radix-ui/react-icons";
 import { Box, Spinner, TabNav, VisuallyHidden } from "@radix-ui/themes";
 import { MotionConfig, motion } from "motion/react";
+import type { SeasonState } from "@/lib/season-status";
 
 /**
  * The season tabs on a show page, modelled on the library's Shows/Movies
@@ -24,8 +25,18 @@ export function SeasonTabs({
   tabs,
   active,
 }: {
-  /** `done`: every episode seen, so the tab gets a tick. */
-  tabs: { number: number; label: string; href: string; done: boolean }[];
+  /**
+   * `done`: every episode seen, so the tab gets a tick. Otherwise `state`
+   * marks a season that is still coming out: a dot while it airs, a clock
+   * before it starts.
+   */
+  tabs: {
+    number: number;
+    label: string;
+    href: string;
+    done: boolean;
+    state: SeasonState;
+  }[];
   active: number;
 }) {
   const router = useRouter();
@@ -84,6 +95,21 @@ export function SeasonTabs({
                     style={{ marginLeft: "var(--space-1)", color: "var(--accent-a11)" }}
                   />
                   <VisuallyHidden>, all seen</VisuallyHidden>
+                </>
+              )}
+              {!tab.done && tab.state === "airing" && (
+                <>
+                  <span className="season-airing" aria-hidden />
+                  <VisuallyHidden>, airing now</VisuallyHidden>
+                </>
+              )}
+              {!tab.done && tab.state === "upcoming" && (
+                <>
+                  <ClockIcon
+                    aria-hidden
+                    style={{ marginLeft: "var(--space-1)", color: "var(--gray-a9)" }}
+                  />
+                  <VisuallyHidden>, not out yet</VisuallyHidden>
                 </>
               )}
             </Link>

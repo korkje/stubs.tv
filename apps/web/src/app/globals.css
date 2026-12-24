@@ -450,6 +450,16 @@ body:has([data-pending]) footer {
   transform: rotate(180deg);
 }
 
+/* On the tab of a season that is still coming out (SeasonTabs). */
+.season-airing {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent-9);
+}
+
 /* Title-page artwork (Backdrop). The negative margin cancels the app layout's
    vertical padding. */
 .backdrop {
