@@ -4,7 +4,7 @@
 
 export { groupRows } from "./group";
 export { matchGroup } from "./match";
-export { isNameless, languagesOf } from "./read";
+export { isNameless, languagesOf, seasonOf } from "./read";
 export { assignRun, runLengths } from "./runs";
 export type {
   Episode,

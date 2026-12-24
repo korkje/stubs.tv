@@ -134,6 +134,7 @@ export function InboxRow({
                         line.watchedOn && formatDate(line.watchedOn),
                         // What we were told, wherever we aren't sure.
                         bundle.match === "check" &&
+                          line.matched &&
                           `“${withoutName(line.title, false)}”`,
                       ]
                         .filter(Boolean)

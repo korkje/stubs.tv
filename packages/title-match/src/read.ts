@@ -117,6 +117,11 @@ export function readings(row: HistoryRow): Reading[] {
   return found;
 }
 
+/** The season a line names, however it is read. */
+export function seasonOf(row: HistoryRow): number | null {
+  return readings(row).find(({ season }) => season !== null)?.season ?? null;
+}
+
 const LANGUAGES: [RegExp, string[]][] = [
   [/^sesong \d/, ["nor"]],
   [/^sasong \d/, ["swe"]],

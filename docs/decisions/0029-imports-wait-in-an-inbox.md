@@ -20,8 +20,10 @@ showed, is [docs/plans/import-inbox.md](../plans/import-inbox.md).
    for sure ones to be added right away. Guesses always wait.
 3. **One answer covers one question.** Rows are bundled by the
    `import_waiting` view: a show, a film, a run of rows without a name, or a
-   name we don't know. Picking a show matches its rows again, and what doesn't
-   fit goes on waiting.
+   name we don't know. A known show is one question, also when only some of its
+   rows could be placed. Picking a show opens all its rows beside its
+   episodes, with those we could place filled in, so that it is settled in one
+   go. What is left without an episode goes on waiting, as that show's.
 4. **Undo goes by the import's id** on `watches`, `follows` and `ratings`. It
    removes what the import added and nothing else. TV Time's imports have it
    too, from when the column was added.

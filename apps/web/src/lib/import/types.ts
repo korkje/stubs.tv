@@ -73,6 +73,8 @@ export interface InboxBundle {
   /** Rows, and the different episodes or films they are. */
   lines: number;
   titles: number;
+  /** Rows of which we don't know the episode. */
+  unplaced: number;
   ids: number[];
   /** Watched between these, YYYY-MM-DD. */
   first: string | null;
@@ -102,6 +104,34 @@ export interface Inbox {
   bundles: InboxBundle[];
   /** Running shows it has brought in, to choose which to follow. */
   follow: (InboxTitle & { last: string | null })[];
+}
+
+/** One line of a show, and the episode it is as far as we know. */
+export interface ShowLine {
+  id: number;
+  title: string;
+  watchedOn: string | null;
+  /** The season it names itself. */
+  season: number | null;
+  /** An episode's key (episodes.ts). */
+  episode: string | null;
+}
+
+export interface ShowEpisode {
+  key: string;
+  season: number;
+  number: number;
+  name: string | null;
+  /** Another line of this import is this one already. */
+  taken: boolean;
+}
+
+/** A show the user picked, with all its lines, to settle in one go. */
+export interface ShowChoice {
+  show: { id: number; name: string };
+  lines: ShowLine[];
+  /** In order, the specials last. */
+  episodes: ShowEpisode[];
 }
 
 /** A row of a bundle beside what we took it for. */

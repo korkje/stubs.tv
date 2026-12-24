@@ -140,7 +140,10 @@ something waits.
   drop. One answer covers the whole show or season.
 - **No name**: one question per run, "Which show is this?". Pick a show, and
   we say whether its seasons fit.
-- **Not found**: search, or leave it.
+- **Not found**: search, or leave it. Picking a show lists every line of it
+  beside its episodes. Titles in another language often can't be placed, so
+  the user picks one and the lines after it follow in order. (At first only
+  what we could place was kept, and the same show came back again and again.)
 - Titles already seen are counted, not asked about, and keep the date they
   have. The count opens into the list of them.
 - Anything can be left out, for what was only tried, or watched by others.

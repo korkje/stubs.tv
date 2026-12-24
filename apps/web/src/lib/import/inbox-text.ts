@@ -65,6 +65,13 @@ export function sentName(bundle: Pick<InboxBundle, "title" | "lines">): string {
   return bundle.lines === 1 ? bundle.title : bundle.title.split(": ")[0];
 }
 
+/** What to search for: the name, without a subtitle in another language. */
+export function searchName(
+  bundle: Pick<InboxBundle, "title" | "lines">
+): string {
+  return sentName(bundle).split(/: | [–—-] /)[0];
+}
+
 /** A line without the show's name, which stands above it already. */
 export function withoutName(title: string, isAlone: boolean): string {
   const rest = title.split(": ").slice(1).join(": ");
