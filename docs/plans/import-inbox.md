@@ -1,7 +1,7 @@
 # Plan: import from anywhere, through an inbox
 
-Status: **decided**, 2026-12-24. Nothing is built yet. The decisions are at the
-end.
+Status: **decided**, 2026-12-24. The matching (work item 1) is
+built; the rest is not. The decisions are at the end.
 
 ## What it is
 
@@ -92,11 +92,14 @@ be told apart gets a question, not a guess.
 A pure package, `packages/title-match`, given the rows and a way to look
 titles up. It answers with one of:
 
-- **Sure.** The show's name is an exact match in some language, and so is the
-  episode's title, or its season and number are given. Exactly one candidate,
-  and it had aired by then. Films: one exact match, or one with the right year.
+- **Sure.** The show's name is an exact match, and so is the episode's title,
+  or its season and number are given. Exactly one candidate, and it had aired
+  by then. Films: one exact match, or one with the right year. A name that only
+  matches in translation needs episode titles to back it up, since one show's
+  name is often another's in translation.
 - **Check.** A likely answer that we say is a guess: nearly the same title,
-  several films with the name, or placed by its order in the season.
+  several films with the name, a film's name in translation, or placed by its
+  order in the season.
 - **Not found**, kept and shown.
 
 "Sure" must stay strict. A wrong film in someone's history is worse than a
