@@ -213,8 +213,10 @@ merchant of record** (ADR-0013), one paid tier sold monthly/annual/lifetime
 - Watched-date precision: decade/year/month, not just exact-or-unknown
   (see DATA-MODEL.md)
 - Social features, public profiles
-- Import from Trakt/IMDb/CSV — worth considering earlier if any export of the
-  owner's old watch history turns up
+- Import from anywhere: a CSV or the user's own AI agent, matched and then
+  accepted in an inbox. Planned in
+  [docs/plans/import-inbox.md](plans/import-inbox.md), instead of separate
+  Trakt and IMDb importers
 
 - ~~**Import from TV Time exports**~~ **Shipped 2026-08-19** (ADR-0015,
   ADR-0016; plan and format notes preserved in
