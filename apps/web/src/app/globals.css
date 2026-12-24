@@ -367,29 +367,79 @@ body:has([data-pending]) footer {
   overflow: hidden;
 }
 
-/*
- * The part of a feed card that opens it (UpNextGroup): a button laid out like
- * the row it stands in for.
- */
+/* A feed card of several episodes (UpNextGroup). Its link covers the whole top
+   of the card, padding included, and the toggle and the eye sit above it. */
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-link::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+}
+
+.card-link:focus-visible {
+  outline: none;
+}
+
+.card-link:focus-visible::after {
+  outline: 2px solid var(--focus-8);
+  outline-offset: -2px;
+  border-radius: var(--radius-4);
+}
+
 .card-toggle {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  flex: 1;
-  min-width: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--gray-a11);
   font: inherit;
-  text-align: start;
+  font-size: var(--font-size-1);
+  line-height: var(--line-height-1);
+  letter-spacing: var(--letter-spacing-1);
   cursor: pointer;
+}
+
+/* Room for a finger, so a near miss does not open the season instead. */
+.card-toggle::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-2) * -1) calc(var(--space-5) * -1)
+    calc(var(--space-3) * -1) calc(var(--space-3) * -1);
 }
 
 .card-toggle:focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: 2px;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-1);
+}
+
+.card-episode {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-episode:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: -2px;
+  border-radius: var(--radius-2);
+}
+
+.card-episode-chevron {
+  flex-shrink: 0;
+  height: var(--line-height-2);
+  color: var(--gray-a9);
 }
 
 .card-toggle-chevron {
