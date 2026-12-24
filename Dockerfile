@@ -18,6 +18,7 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 COPY packages/db/package.json packages/db/
 COPY packages/metadata/package.json packages/metadata/
+COPY packages/title-match/package.json packages/title-match/
 COPY packages/tvtime-import/package.json packages/tvtime-import/
 RUN npm ci
 

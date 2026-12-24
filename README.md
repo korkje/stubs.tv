@@ -41,6 +41,7 @@ sitcoms").
 apps/web/               Next.js app — marketing pages, the webapp, admin routes
 packages/metadata/      Provider abstraction + TheTVDB client (no Supabase)
 packages/db/            Generated database types
+packages/title-match/   Finds the film or episode behind a line of history (pure)
 packages/tvtime-import/ TV Time export parser (pure, fixture-tested)
 supabase/               Database migrations and local config
 docs/                   All planning and architecture documentation
