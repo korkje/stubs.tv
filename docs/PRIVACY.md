@@ -38,8 +38,8 @@ product's philosophy makes this easy: watch history is *the user's* data.
 | Cloudflare | Hosting, CDN, DNS, transactional email (verification, password reset) | request metadata (IPs in transit), email address |
 | Polar | Payments (merchant of record) | billing details (never stored by us) |
 
-TheTVDB receives no user data — metadata requests are server-side and carry
-no user identifiers.
+TheTVDB is sent the titles people search for or import. Those requests are
+server-side and carry no user identifiers.
 
 ## To do before friends & family (Phase 3)
 

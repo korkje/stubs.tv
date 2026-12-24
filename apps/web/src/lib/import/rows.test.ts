@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkRows, MAX_ROWS, queueRows } from "./rows";
+import { MAX_ROWS } from "./limits";
+import { checkRows, queueRows } from "./rows";
 
 const queue = (rows: unknown[], source = "Service", user = "a") =>
   queueRows(checkRows(rows), source, user);

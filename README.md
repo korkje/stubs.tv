@@ -17,7 +17,7 @@ The tracking service the owner relied on for years went offline one day and took
 - **Track** what you've seen — per episode, season, show, or movie — and rate anything
 - **Up next** — the home page is a feed of unwatched episodes of followed shows, centered on today
 - **Calendar** — a per-user iCal feed your calendar app subscribes to
-- **Import** — bring your TV Time export with you, previewed in the browser before anything is uploaded
+- **Import** — bring your Netflix history, a CSV list or a TV Time export, previewed in the browser before anything is sent
 - **Own your data** — one-click JSON export and self-serve account deletion
 
 Still to come, per [docs/ROADMAP.md](docs/ROADMAP.md): following actors and

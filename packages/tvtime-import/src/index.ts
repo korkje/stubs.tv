@@ -12,6 +12,7 @@ import { GDPR_FILE_ALLOWLIST, parseGdprCsv } from "./gdpr";
 import { looksLikeLiberator, parseLiberatorJson } from "./liberator";
 import { UnrecognisedExportError, type ParseResult } from "./types";
 
+export { parseCsv } from "./csv";
 export { GDPR_FILE_ALLOWLIST } from "./gdpr";
 export { UnrecognisedExportError } from "./types";
 export type {

@@ -39,6 +39,7 @@ import {
 import type { Inbox, InboxBundle } from "@/lib/import/types";
 import type { SearchHit } from "@/lib/search/types";
 import { InboxRow } from "./InboxRow";
+import { SeenLines } from "./SeenLines";
 import { TitlePicker } from "./TitlePicker";
 import { UndoImport } from "./UndoImport";
 
@@ -249,15 +250,14 @@ export function ImportInbox({
       )}
 
       {(added > 0 || (tally.seen ?? 0) > 0) && (
-        <Text as="p" size="3">
-          {[
-            added > 0 && `${count(added, "title")} added to your library.`,
-            tally.seen &&
-              `${number(tally.seen)} ${tally.seen === 1 ? "was" : "were"} there already.`,
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        </Text>
+        <Box>
+          {added > 0 && (
+            <Text as="p" size="3">
+              {count(added, "title")} added to your library.
+            </Text>
+          )}
+          {tally.seen ? <SeenLines jobId={jobId} seen={tally.seen} /> : null}
+        </Box>
       )}
 
       {sure.length > 0 && (

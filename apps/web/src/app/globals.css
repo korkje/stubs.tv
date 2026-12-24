@@ -780,6 +780,43 @@ form + .settings-section {
   cursor: pointer;
 }
 
+/* How to get a file to import, folded until asked for. */
+.import-help {
+  font-size: var(--font-size-2);
+  line-height: var(--line-height-2);
+  color: var(--gray-11);
+}
+
+.import-help summary {
+  padding: var(--space-2) 0;
+  color: var(--accent-a11);
+  cursor: pointer;
+}
+
+.import-help ol,
+.import-help dl,
+.import-help p {
+  margin: 0 0 var(--space-3);
+}
+
+.import-help ol {
+  padding-left: var(--space-5);
+}
+
+.import-help a {
+  color: var(--accent-a11);
+}
+
+.import-help dt {
+  font-family: var(--code-font-family);
+  font-size: var(--font-size-1);
+  color: var(--gray-12);
+}
+
+.import-help dd {
+  margin: 0 0 var(--space-2);
+}
+
 /*
  * Theme toggle icons are swapped in CSS rather than JavaScript so the right
  * one is painted immediately — next-themes sets the class before first paint,
@@ -1049,7 +1086,7 @@ number-flow-react {
 }
 
 /* The small cross, at its line's right edge without its own margin. */
-.inbox-line > :last-child {
+.inbox-line > button {
   margin: var(--space-1);
 }
 

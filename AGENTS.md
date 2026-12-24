@@ -198,7 +198,8 @@ filterable), kept fresh by the hourly refresh cron (ADR-0010). Metadata
 comes from TheTVDB behind the provider abstraction, cached in Postgres.
 TV Time exports import end-to-end (ADR-0015): parsed in the browser,
 previewed free at /import/tv-time, committed as a background job with a
-reconciliation report. GDPR export and deletion are self-serve (ADR-0017);
+reconciliation report. Netflix's file or a CSV list is read in the browser
+too, matched by title, and waits in an inbox (ADR-0029). GDPR export and deletion are self-serve (ADR-0017);
 there's a tokenized iCal feed (ADR-0018) and a self-hosted mode that
 removes the paywall (ADR-0019).
 

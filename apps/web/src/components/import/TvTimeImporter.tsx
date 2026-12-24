@@ -107,7 +107,7 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
           <Flex align="start" gap="2">
             <LockClosedIcon width={20} height={20} style={{ flexShrink: 0 }} />
             <Text size="2" color="gray">
-              Everything on this page happens in your browser. The ZIP and its
+              The export is read in your browser. The ZIP and its
               password never leave your machine — only show ids, episode
               numbers, dates and film titles are sent if you import.
             </Text>
