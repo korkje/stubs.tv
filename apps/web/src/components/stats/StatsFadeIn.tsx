@@ -10,8 +10,12 @@ import {
 import { wentBack } from "@/lib/went-back";
 
 const FADE_MS = 250;
-/** When the wave of the loading state sets off (globals.css). */
-const WAVE_MS = 300;
+/**
+ * When the wave of the loading state sets off (globals.css). Well clear of
+ * 300 ms: React keeps a loading state up for at least that long, so every
+ * quick answer lands right there, and would cut off a wave just begun.
+ */
+const WAVE_MS = 800;
 
 /** When the loading state came on screen, while it is there. */
 let loadingSince: number | null = null;
@@ -24,8 +28,9 @@ const never = () => () => {};
  * carries on from where its loading state had come to, so it never blinks.
  *
  * `data-squares` is how the squares get their light: one after another by
- * default, "together" when the loading state's wave has been seen, since a
- * second one would look like loading twice, and "still" on going back.
+ * default, "together" and without going dark first when the loading state's
+ * wave has been seen, since a second one would look like loading twice, and
+ * "still" on going back.
  */
 export function StatsFadeIn({
   loading = false,

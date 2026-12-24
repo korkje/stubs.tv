@@ -623,7 +623,7 @@ body:has([data-pending]) footer {
     background: var(--accent-9);
     opacity: 0;
     animation: eras-wave 1.8s ease-in-out infinite;
-    animation-delay: calc(0.3s + var(--eras-step) * 70ms);
+    animation-delay: calc(0.8s + var(--eras-step) * 70ms);
   }
 
   .eras-arrive a.eras-cell {
@@ -633,7 +633,7 @@ body:has([data-pending]) footer {
 
   /* StatsFadeIn says which. */
   [data-squares="together"] .eras-arrive a.eras-cell {
-    animation-delay: 0s;
+    animation: eras-settle 0.3s ease-out;
   }
 
   [data-squares="still"] .eras-arrive a.eras-cell {
@@ -656,6 +656,13 @@ body:has([data-pending]) footer {
   from {
     background: var(--gray-a2);
     color: transparent;
+  }
+}
+
+/* From about as bright as the wave left them. */
+@keyframes eras-settle {
+  from {
+    opacity: 0.4;
   }
 }
 
