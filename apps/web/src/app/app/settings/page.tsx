@@ -30,7 +30,7 @@ import { SignInMethods } from "@/components/settings/SignInMethods";
 import { enabledProviders } from "@/lib/auth/providers";
 import { ImportSection } from "@/components/import/ImportSection";
 import { SettingsTabs } from "@/components/SettingsTabs";
-import { CopyUrlField } from "@/components/settings/CopyUrlField";
+import { CalendarSubscribe } from "@/components/settings/CalendarSubscribe";
 import { SpecialsField } from "@/components/settings/SpecialsField";
 import { TimezoneField } from "@/components/settings/TimezoneField";
 
@@ -224,18 +224,12 @@ export default async function SettingsPage({
                         </Callout.Root>
                       )}
 
-                      <CopyUrlField url={calendarUrl} />
+                      <CalendarSubscribe url={calendarUrl} />
 
                       <Text as="p" size="2" color="gray">
-                        Subscribe to the link rather than importing the file:
-                        an import is a one-time snapshot. In Apple Calendar:
-                        File → New Calendar Subscription. In Google Calendar:
-                        Other calendars → From URL.
-                      </Text>
-
-                      <Text as="p" size="2" color="gray">
-                        Anyone who has the link can see your upcoming
-                        episodes. If it leaks, make a new one.
+                        The calendar uses a private link. Anyone who has it can
+                        see your upcoming episodes, so if it leaks, make a new
+                        one.
                       </Text>
 
                       {/* Regeneration invalidates every existing
