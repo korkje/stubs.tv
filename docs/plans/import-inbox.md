@@ -1,7 +1,7 @@
 # Plan: import from anywhere, through an inbox
 
-Status: **proposed**, 2026-12-24. Nothing is built. The decisions at the end
-have a suggestion each, and need the owner's answer first.
+Status: **decided**, 2026-12-24. Nothing is built yet. The decisions are at the
+end.
 
 ## What it is
 
@@ -77,9 +77,9 @@ Every way in produces the same row. Only `title` is required.
 | `year` | Release year, which settles most films with the same name |
 | `watched_on` | `YYYY-MM-DD`. Empty is fine: seen, date unknown |
 
-`source` ("Netflix") and `profile` belong to the import, not the row: **one
-import is one profile**. The user picks the profile and may name it as they
-like. We never guess whose history it is.
+`source` ("Netflix") belongs to the import, not the row. Which profiles to take
+is settled before anything reaches us: the agent asks, or the user downloads
+the right file. We neither ask for nor store a profile's name.
 
 Files are parsed in the browser (ADR-0015), and only these fields are sent.
 Netflix's file is the one format we read directly, since it is two columns and
@@ -126,7 +126,9 @@ TheTVDB is credited, as wherever its data shows.
 those, and nothing the user marked themselves.
 
 **Sending the same thing twice is harmless.** A row is recognised by source,
-profile, title and date, and is not asked about again, dropped ones included.
+title and date, and is not asked about again, dropped ones included. The same
+title on the same day from two of someone's profiles is one row, which is right:
+it is seen either way.
 A new file in another language has new titles, but those match episodes that
 are already seen.
 
@@ -156,8 +158,9 @@ A public Markdown page, `/import/guide.md`, and a page for people with a
 
 1. Use the service's own export if it has one.
 2. Let the user sign in. Never ask for, type or store a password.
-3. List the profiles and **ask which are the user's**.
-4. Write one CSV per profile, in our format, with original or English titles,
+3. List the profiles and **ask which to take**. Never guess, and leave their
+   names out of the file.
+4. Write one CSV per service, in our format, with original or English titles,
    and season and episode numbers where the service shows them.
 5. Leave out what it does not know. Never fill in a title, number or date by
    guessing. Leave out trailers, and what was barely started if that shows.
@@ -169,9 +172,9 @@ them. Its own terms have to be read before we write anything about it.
 
 ### The MCP server, later
 
-The same import with no file. Three tools to start: send rows for a source and
-profile, ask how an import is going, and ask what was sent last, so a repeated
-task sends only what is new. **No tool accepts an import or deletes anything**:
+The same import with no file. Three tools to start: send rows for a source, ask
+how an import is going, and ask what was sent last, so a repeated task sends
+only what is new. **No tool accepts an import or deletes anything**:
 that stays with the person, on the site.
 
 To settle in its own plan:
@@ -207,16 +210,17 @@ Each is one pull request. Nothing is linked for users before the fourth.
 
 ## Decisions
 
-1. **Must every import be accepted by hand?** Suggested: yes, to begin with.
+1. **Must every import be accepted by hand?** Yes, to begin with.
    One button takes all the sure ones. Letting sure matches through by
    themselves only makes sense with repeated syncs.
-2. **Should imported shows be followed?** Suggested: no, but offer it at the
+2. **Should imported shows be followed?** No, but offer it at the
    end for shows that are still running, with none picked. Following every
    show someone once tried would fill the feed.
-3. **Do we store the profile's name?** Suggested: only what the user types,
-   and it may be empty. It can be the name of someone else in the house.
-4. **Where does the guide stop?** Suggested: general advice, with no steps for
+3. **Do we store the profile's name?** No. The agent asks which to take, and
+   nothing on our side needs the answer. It can also be the name of someone
+   else in the house.
+4. **Where does the guide stop?** General advice, with no steps for
    named services. Those would go stale, and be instructions for something the
    service may not allow.
-5. **Is TV Time moved to the inbox too?** Suggested: no. It works, and its
+5. **Is TV Time moved to the inbox too?** No. It works, and its
    episodes match exactly.
