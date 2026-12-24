@@ -325,7 +325,9 @@ function placeByOrder(
   // The show most of the group belongs to, or the only one there is.
   const count = (c: Candidate) =>
     matches.filter((match) => match.show.id === c.title.id).length;
-  const [first, second] = named.toSorted((a, b) => count(b) - count(a));
+  const [first, ...others] = named.toSorted((a, b) => count(b) - count(a));
+  // The same show can be there under several readings of the lines.
+  const second = others.find((c) => c.title.id !== first.title.id);
   if (!first || (second && count(first) === count(second))) return [];
 
   const seasons = new Map<number | null, HistoryRow[]>();

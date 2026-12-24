@@ -1,49 +1,8 @@
-import { Callout, Flex, Heading, Separator, Table, Text } from "@radix-ui/themes";
+import { Callout, Flex, Heading, Table, Text } from "@radix-ui/themes";
 import { CheckCircledIcon } from "@radix-ui/react-icons";
 import type { ParseReport } from "@stubs/tvtime-import";
 import { createClient } from "@/lib/supabase/server";
-import { getImportStatus } from "@/lib/import/actions";
-import { ImportProgress } from "@/components/import/ImportProgress";
 import { MovieResolver } from "@/components/import/MovieResolver";
-import { TvTimeImporter } from "@/components/import/TvTimeImporter";
-
-/**
- * The import surface, rendered as the Import tab of /app/settings: drop a
- * TV Time export, preview it (parsed in the browser, ADR-0015), commit,
- * watch the job land, then read the honest accounting — imported vs
- * TV Time's own counts, films needing a manual pick, and what was skipped.
- * Re-running an import is safe by design (everything upserts), so the
- * importer stays available below a finished job's summary.
- */
-export async function ImportSection() {
-  const status = await getImportStatus();
-  const open = status?.status === "queued" || status?.status === "running";
-  const done = status?.status === "done";
-
-  return (
-    <Flex direction="column" gap="5">
-      {status && (open || done) && <ImportProgress initial={status} />}
-
-      {done && <ImportSummary jobId={status.jobId} />}
-
-      {!open && (
-        <>
-          {done && (
-            <>
-              <Separator size="4" />
-              <Heading size="4">Import again</Heading>
-              <Text size="2" color="gray">
-                Re-running an import is safe: nothing is double-counted, and
-                episodes you have marked here keep their dates.
-              </Text>
-            </>
-          )}
-          <TvTimeImporter mode="app" />
-        </>
-      )}
-    </Flex>
-  );
-}
 
 /**
  * The reconciliation report (plan §6): per show, what landed vs what
@@ -51,7 +10,7 @@ export async function ImportSection() {
  * renumbered episodes, specials counted differently — and surfacing a small
  * shortfall builds more trust than a silent claim of completeness.
  */
-async function ImportSummary({ jobId }: { jobId: number }) {
+export async function TvTimeSummary({ jobId }: { jobId: number }) {
   const supabase = await createClient();
 
   const [{ data: job, error: jobError }, { data: rows, error: rowsError }, { data: unmatchedMovies, error: moviesError }] =

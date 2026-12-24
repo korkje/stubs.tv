@@ -214,9 +214,9 @@ merchant of record** (ADR-0013), one paid tier sold monthly/annual/lifetime
   (see DATA-MODEL.md)
 - Social features, public profiles
 - Import from anywhere: a CSV or the user's own AI agent, matched and then
-  accepted in an inbox. Planned in
-  [docs/plans/import-inbox.md](plans/import-inbox.md), instead of separate
-  Trakt and IMDb importers
+  accepted in an inbox (ADR-0029). The inbox is built, the ways in are not.
+  Planned in [docs/plans/import-inbox.md](plans/import-inbox.md), instead of
+  separate Trakt and IMDb importers
 
 - ~~**Import from TV Time exports**~~ **Shipped 2026-08-19** (ADR-0015,
   ADR-0016; plan and format notes preserved in

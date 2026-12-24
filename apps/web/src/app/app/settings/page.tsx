@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import {
   AlertDialog,
   Badge,
@@ -28,17 +29,16 @@ import { PasswordField } from "@/components/auth/PasswordField";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { SignInMethods } from "@/components/settings/SignInMethods";
 import { enabledProviders } from "@/lib/auth/providers";
-import { ImportSection } from "@/components/import/ImportSection";
 import { SettingsTabs } from "@/components/SettingsTabs";
 import { CalendarSubscribe } from "@/components/settings/CalendarSubscribe";
 import { SpecialsField } from "@/components/settings/SpecialsField";
 import { TimezoneField } from "@/components/settings/TimezoneField";
 
-const TABS = new Set(["watching", "account", "billing", "import"]);
+const TABS = new Set(["watching", "account", "billing"]);
 
 // Self-hosted instances have no billing to manage (ADR-0019); the tab —
 // and a ?tab=billing deep link — falls away with it.
-const SELF_HOSTED_TABS = new Set(["watching", "account", "import"]);
+const SELF_HOSTED_TABS = new Set(["watching", "account"]);
 
 /** Where subscribers manage payment, invoices, and cancellation: our
  * /billing route creates an authenticated Polar portal session (signed in
@@ -48,7 +48,7 @@ const BILLING_PORTAL_PATH = "/billing";
 
 /**
  * User settings, split by kind: watching (taste), account (identity),
- * billing (money), import (bringing history in). Every form posts only its
+ * billing (money). Every form posts only its
  * own tab's fields and carries a hidden tab input so the save round-trip
  * lands back on the same tab; plain tab clicks persist through
  * SettingsTabs, which writes ?tab= without a round-trip. The account tab
@@ -71,6 +71,8 @@ export default async function SettingsPage({
   }>;
 }) {
   const params = await searchParams;
+  // Import was a tab here, and links to it are out there.
+  if (params.tab === "import") redirect("/app/import");
   const {
     saved,
     error,
@@ -154,7 +156,6 @@ export default async function SettingsPage({
               {!selfHosted && (
                 <Tabs.Trigger value="billing">Billing</Tabs.Trigger>
               )}
-              <Tabs.Trigger value="import">Import</Tabs.Trigger>
             </Tabs.List>
 
             <Box>
@@ -300,6 +301,15 @@ export default async function SettingsPage({
                   emailSent={email_sent === "1"}
                   linkError={link_error}
                 />
+
+                <SettingsSection
+                  title="Imports"
+                  description="Bring in what you have watched elsewhere."
+                >
+                  <Button asChild variant="soft">
+                    <Link href="/app/import">Go to imports</Link>
+                  </Button>
+                </SettingsSection>
 
                 <SettingsSection
                   title="Your data"
@@ -504,12 +514,6 @@ export default async function SettingsPage({
                     )}
                   </Flex>
                 </SettingsSection>
-              </Tabs.Content>
-
-              <Tabs.Content value="import">
-                <Box pt="5">
-                  <ImportSection />
-                </Box>
               </Tabs.Content>
             </Box>
           </SettingsTabs>

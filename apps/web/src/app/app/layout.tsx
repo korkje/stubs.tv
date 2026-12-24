@@ -18,12 +18,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // email the fallback. The plan and trial ride along for the banner — same
   // query, no extra round-trip.
   const supabase = await createClient();
-  const [{ data: profile }, { data: userData }] = await Promise.all([
+  const [{ data: profile }, { data: userData }, { count: waiting }] = await Promise.all([
     supabase
       .from("profiles")
       .select("display_name, plan, trial_ends_at, timezone")
       .maybeSingle(),
     supabase.auth.getUser(),
+    // Only a dot on the menu hangs on it, so a failure is not worth a page.
+    supabase
+      .from("import_jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "review"),
   ]);
   const initial = (
     profile?.display_name?.trim() ||
@@ -76,7 +81,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {/* Container brings its own flex-grow, so it fills the bar's width
               and the align above centres the row in its height. */}
           <Container size="3" px="4">
-            <NavBar menu={<UserMenu initial={initial} />}>
+            <NavBar menu={<UserMenu initial={initial} importWaits={(waiting ?? 0) > 0} />}>
               <Flex align="center" gap={{ initial: "3", sm: "5" }}>
                 <Link href="/app" aria-label="stubs.tv home">
                   <Box style={{ transform: "rotate(-6deg)", display: "flex" }}>

@@ -1,8 +1,9 @@
 # Plan: import from anywhere, through an inbox
 
-Status: **decided**, 2026-12-24. The matching, the queue and
-its worker (work items 1 and 2) are built, with nothing in the app that uses
-them yet. The decisions are at the end.
+Status: **decided**, 2026-12-24. Work items 1 to 3 are built: the matching,
+the queue and its worker, and the imports page with the inbox (ADR-0029).
+Until the fourth, only TV Time's imports can be started. The decisions are at
+the end.
 
 ## What it is
 
@@ -128,8 +129,8 @@ it has done.
 
 ### The inbox
 
-One import's own page, `/app/import/<id>`. The feed links to it while something
-waits.
+One import's own page, `/app/import/<id>`. A dot on the user menu shows while
+something waits.
 
 - **Sure** first, one line per show ("8 episodes, season 1") that opens into
   its episodes, with one button to add all of them.

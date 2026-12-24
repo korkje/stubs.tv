@@ -58,3 +58,57 @@ export interface MovieCandidate {
   year: number | null;
   posterUrl: string | null;
 }
+
+/** A show or film as the inbox shows it. */
+export interface InboxTitle {
+  id: number;
+  name: string;
+  posterUrl: string | null;
+}
+
+/** One question of an import's inbox, and the rows its answer covers. */
+export interface InboxBundle {
+  id: string;
+  match: "sure" | "check" | "not-found" | "nameless";
+  /** Rows, and the different episodes or films they are. */
+  lines: number;
+  titles: number;
+  ids: number[];
+  /** Watched between these, YYYY-MM-DD. */
+  first: string | null;
+  last: string | null;
+  /** The first row as it was sent. */
+  title: string;
+  series: InboxTitle | null;
+  seasons: number[];
+  /** Why in @stubs/title-match. */
+  whys: string[];
+  /** What a row may be, best first. */
+  films: (InboxTitle & { year: number | null })[] | null;
+  /** How long each season of a run without a name is. */
+  run: number[] | null;
+}
+
+export interface Inbox {
+  jobId: number;
+  source: string;
+  status: string;
+  createdAt: string;
+  counts: InboxCounts;
+  /** Rows by what became of them. */
+  tally: Partial<Record<"pending" | "waiting" | "added" | "seen" | "dropped", number>>;
+  /** Titles it has added to the library. */
+  added: number;
+  bundles: InboxBundle[];
+  /** Running shows it has brought in, to choose which to follow. */
+  follow: (InboxTitle & { last: string | null })[];
+}
+
+/** A row of a bundle beside what we took it for. */
+export interface InboxLine {
+  id: number;
+  title: string;
+  watchedOn: string | null;
+  /** "S2 E3 · Salt", or a film's name and year. */
+  matched: string | null;
+}

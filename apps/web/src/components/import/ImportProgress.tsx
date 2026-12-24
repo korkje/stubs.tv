@@ -22,8 +22,8 @@ export function ImportProgress({ initial }: { initial: ImportStatus }) {
     if (status.status !== "queued" && status.status !== "running") return;
     const timer = setInterval(async () => {
       try {
-        const next = await getImportStatus();
-        if (!next || next.jobId !== status.jobId) return;
+        const next = await getImportStatus(status.jobId);
+        if (!next) return;
         setStatus(next);
         if (next.status === "done" && !doneRef.current) {
           doneRef.current = true;

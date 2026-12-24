@@ -80,8 +80,8 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
       try {
         const started = await commitImport(result.payload, result.report);
         if ("refused" in started) return setError(started.refused);
-        // The server page takes over: progress, then the reconciliation.
-        router.refresh();
+        // Its own page takes over: progress, then the reconciliation.
+        router.push(`/app/import/${started.jobId}`);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "The import could not start."
