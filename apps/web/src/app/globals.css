@@ -843,6 +843,18 @@ number-flow-react {
   }
 }
 
+/* A heading that changes where it stands (ScrollIntoView). Not from nothing,
+   which would blink. */
+.label-change {
+  animation: label-change 0.25s ease-out;
+}
+
+@keyframes label-change {
+  from {
+    opacity: 0.3;
+  }
+}
+
 /*
  * The library's header: the brand's ticket at full size (LibraryStub), the
  * total on the ticket and the release barcode on the part you tear off.
