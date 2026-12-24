@@ -3,8 +3,8 @@ import { withoutSmallWords } from "./small-words";
 
 describe("withoutSmallWords", () => {
   it("leaves out the small words, whatever is written around them", () => {
-    expect(withoutSmallWords("Seeking a Friend for the End of the World")).toBe(
-      "Seeking Friend End World"
+    expect(withoutSmallWords("The Keeper of the Lamp by the Sea")).toBe(
+      "Keeper Lamp Sea"
     );
     expect(withoutSmallWords("Salt, or: The Lamp")).toBe("Salt, Lamp");
   });

@@ -8,8 +8,8 @@ const SMALL = new Set(
 
 /**
  * TheTVDB finds nothing for a long title with several small words in it, not
- * even for its own: "Seeking a Friend for the End of the World" has no
- * results, "Seeking Friend End World" has the film. Null when there is nothing
+ * even for its own: "The Assassination of Jesse James by the Coward Robert
+ * Ford" has no results, and has the film without "the", "of" and "by". Null when there is nothing
  * to leave out, or nothing would be left.
  */
 export function withoutSmallWords(query: string): string | null {
