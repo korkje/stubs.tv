@@ -64,18 +64,32 @@ export async function readInbox(
   };
 }
 
-/** The rows of one bundle, oldest first. */
-async function readRows(supabase: Client, jobId: number, bundle: string) {
+const COLUMNS =
+  "id, title, type, season, episode, episode_title, year, watched_on, entity_type, entity_id";
+
+/**
+ * The rows of one bundle, oldest first. For null, those that were in the
+ * library already.
+ */
+async function readRows(
+  supabase: Client,
+  jobId: number,
+  bundle: string | null
+) {
   const read = (from: number) =>
-    supabase
-      .from("import_waiting")
-      .select(
-        "id, title, type, season, episode, episode_title, year, watched_on, entity_type, entity_id"
-      )
+    (bundle === null
+      ? // The view's columns are these, but nullable to the types.
+        (supabase
+          .from("import_rows")
+          .select(COLUMNS)
+          .eq("status", "seen") as unknown as ReturnType<typeof ofBundle>)
+      : ofBundle(bundle)
+    )
       .eq("job_id", jobId)
-      .eq("bundle", bundle)
       .order("position")
       .range(from, from + PAGE - 1);
+  const ofBundle = (id: string) =>
+    supabase.from("import_waiting").select(COLUMNS).eq("bundle", id);
 
   const rows: NonNullable<Awaited<ReturnType<typeof read>>["data"]> = [];
   for (;;) {
@@ -104,10 +118,11 @@ async function readHistory(
   }));
 }
 
+/** What a bundle holds. Null for what was in the library already, of any show. */
 export async function readLines(
   supabase: Client,
   jobId: number,
-  bundle: string
+  bundle: string | null
 ): Promise<InboxLine[]> {
   const rows = await readRows(supabase, jobId, bundle);
   const names = new Map<string, string>();
@@ -121,12 +136,13 @@ export async function readLines(
   for (let i = 0; i < episodes.length; i += IDS) {
     const { data, error } = await supabase
       .from("episodes")
-      .select("id, season_number, number, name")
+      .select("id, season_number, number, name, series(name)")
       .in("id", episodes.slice(i, i + IDS));
     fail("load the episodes", error);
     for (const e of data!) {
       const code = `S${e.season_number} E${e.number}`;
-      names.set(`episode-${e.id}`, e.name ? `${code} · ${e.name}` : code);
+      const parts = [bundle === null && e.series.name, code, e.name];
+      names.set(`episode-${e.id}`, parts.filter(Boolean).join(" · "));
     }
   }
   const films = ids("movie");

@@ -105,12 +105,16 @@ export async function getInbox(jobId: number): Promise<Inbox | null> {
   return readInbox(await createClient(), checkId(jobId));
 }
 
-/** What is in one of its bundles. Reads only. */
+/** What is in one of its bundles, or for null what we had. Reads only. */
 export async function getInboxLines(
   jobId: number,
-  bundle: string
+  bundle: string | null
 ): Promise<InboxLine[]> {
-  return readLines(await createClient(), checkId(jobId), String(bundle));
+  return readLines(
+    await createClient(),
+    checkId(jobId),
+    bundle === null ? null : String(bundle)
+  );
 }
 
 // Each answer returns the inbox after it, or null if the import is gone.

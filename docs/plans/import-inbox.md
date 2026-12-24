@@ -1,9 +1,8 @@
 # Plan: import from anywhere, through an inbox
 
-Status: **decided**, 2026-12-24. Work items 1 to 3 are built: the matching,
-the queue and its worker, and the imports page with the inbox (ADR-0029).
-Until the fourth, only TV Time's imports can be started. The decisions are at
-the end.
+Status: **decided**, 2026-12-24. Work items 1 to 4 are built: the matching,
+the queue and its worker, the imports page with the inbox (ADR-0029), and
+files. The guide is next. The decisions are at the end.
 
 ## What it is
 
@@ -87,7 +86,9 @@ the right file. We neither ask for nor store a profile's name.
 Files are parsed in the browser (ADR-0015), and only these fields are sent.
 Netflix's file is the one format we read directly, since it is two columns and
 easy to get. Its dates look like 12/15/26, so a file where day and month can't
-be told apart gets a question, not a guess.
+be told apart gets a question, not a guess. The export of a whole Netflix
+account mixes everyone's profiles, so it is refused with a pointer to the
+right one.
 
 ### Matching
 
@@ -140,7 +141,7 @@ something waits.
   we say whether its seasons fit.
 - **Not found**: search, or leave it.
 - Titles already seen are counted, not asked about, and keep the date they
-  have.
+  have. The count opens into the list of them.
 - Anything can be left out, for what was only tried, or watched by others.
 
 TheTVDB is credited, as wherever its data shows.

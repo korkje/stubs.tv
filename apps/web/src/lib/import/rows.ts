@@ -3,9 +3,8 @@
 
 import { createHash } from "node:crypto";
 import { groupRows, type HistoryRow } from "@stubs/title-match";
+import { MAX_ROWS } from "./limits";
 
-/** Rows in one import. Refused above, never cut short (ADR-0028). */
-export const MAX_ROWS = 20_000;
 /**
  * Rows matched as one. More of one show are split, so that a group is always
  * small enough for one run of the worker.

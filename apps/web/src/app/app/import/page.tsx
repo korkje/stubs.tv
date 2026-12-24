@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Box, Container, Flex, Heading, Text } from "@radix-ui/themes";
 import { ChevronRightIcon } from "@radix-ui/react-icons";
 import { FadeIn } from "@/components/FadeIn";
+import { HistoryImporter } from "@/components/import/HistoryImporter";
 import { TvTimeImporter } from "@/components/import/TvTimeImporter";
 import { formatDay } from "@/lib/format";
 import { count, number } from "@/lib/import/inbox-text";
@@ -11,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 
 /**
  * Everything that was imported, and where to import more. New signups land
- * here from the public /import/tv-time page (?next=/app/import).
+ * here from the public /import pages (?next=/app/import).
  */
 export default async function ImportsPage() {
   const supabase = await createClient();
@@ -20,7 +21,7 @@ export default async function ImportsPage() {
     supabase.from("profiles").select("timezone").maybeSingle(),
   ]);
   if (error) throw new Error(`Could not load the imports: ${error.message}`);
-  // TV Time's has nothing to answer, and one is open at a time.
+  // One is open at a time. One that waits for answers is not.
   const open = imports.some((i) => ["queued", "running"].includes(i.status));
 
   return (
@@ -75,25 +76,37 @@ export default async function ImportsPage() {
             </Box>
           )}
 
-          <Box>
-            <Heading as="h2" size="4" mb="1">
-              Import from TV Time
-            </Heading>
-            {open ? (
-              <Text as="p" size="2" color="gray">
-                One import runs at a time. You can start another when the one
-                above is ready.
-              </Text>
-            ) : (
-              <>
+          {open ? (
+            <Text as="p" size="2" color="gray">
+              One import runs at a time. You can start another when the one
+              above is ready.
+            </Text>
+          ) : (
+            <>
+              <Box>
+                <Heading as="h2" size="4" mb="1">
+                  Import from Netflix or a list
+                </Heading>
                 <Text as="p" size="2" color="gray" mb="4">
-                  Importing the same file again is safe. Nothing is counted
-                  twice, and what you have marked here keeps its date.
+                  We match each line to its movie or episode, and you say what
+                  goes in your library. Importing the same file again is safe:
+                  nothing is counted twice, and what you have marked here keeps
+                  its date.
+                </Text>
+                <HistoryImporter mode="app" />
+              </Box>
+              <Box>
+                <Heading as="h2" size="4" mb="1">
+                  Import from TV Time
+                </Heading>
+                <Text as="p" size="2" color="gray" mb="4">
+                  Its export says exactly which episode each line is, so
+                  everything goes straight in.
                 </Text>
                 <TvTimeImporter mode="app" />
-              </>
-            )}
-          </Box>
+              </Box>
+            </>
+          )}
         </Flex>
       </FadeIn>
     </Container>

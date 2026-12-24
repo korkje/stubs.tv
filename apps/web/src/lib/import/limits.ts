@@ -7,6 +7,8 @@
 export const MAX_SHOWS = 5_000;
 export const MAX_WATCHES = 150_000;
 export const MAX_MOVIES = 10_000;
+/** Rows in one import from anywhere. */
+export const MAX_ROWS = 20_000;
 /** Imports an account may start in 24 hours, failed ones included. */
 export const MAX_PER_DAY = 5;
 export const DAY_MS = 24 * 60 * 60 * 1000;

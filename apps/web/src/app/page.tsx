@@ -37,6 +37,10 @@ const faq = [
     a: "Yes — and better than anywhere else. TV Time's export is keyed by TheTVDB ids, the catalogue stubs.tv runs on, so shows and episodes import exactly rather than being fuzzy-matched. The preview is free and runs in your browser.",
   },
   {
+    q: "What about Netflix and the others?",
+    a: "Netflix lets you download your history, and the file goes in as it is. For other services you can make a list in a spreadsheet. Those only have titles, so we match them, show you what we found, and ask where we aren't sure.",
+  },
+  {
     q: "How do I cancel?",
     a: "Through the customer portal — every receipt email links to it. Your plan runs to the end of what you paid for.",
     billing: true,
@@ -185,12 +189,16 @@ export default function Home() {
             Tracked episode by episode. Mark one episode, a season or a whole
             show in a tap, and unmark it just as easily.
           </Point>
-          <Point title="Bring your TV Time history">
-            The export goes straight in, matched by ID rather than by name.{" "}
+          <Point title="Bring your history">
+            From{" "}
             <RadixLink asChild>
-              <Link href="/import/tv-time">Preview yours for free</Link>
+              <Link href="/import">Netflix or a list of your own</Link>
             </RadixLink>
-            .
+            , or straight in from a{" "}
+            <RadixLink asChild>
+              <Link href="/import/tv-time">TV Time export</Link>
+            </RadixLink>
+            . See what your file holds for free.
           </Point>
           <Point title="Yours to keep">
             stubs.tv exists because a tracking service died and took a decade
@@ -257,6 +265,9 @@ export default function Home() {
             .
           </Text>
           <Flex gap="4">
+            <RadixLink asChild size="2" color="gray">
+              <Link href="/import">Import</Link>
+            </RadixLink>
             <RadixLink asChild size="2" color="gray">
               <Link href="/import/tv-time">TV Time import</Link>
             </RadixLink>

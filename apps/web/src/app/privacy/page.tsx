@@ -27,7 +27,9 @@ export default function PrivacyPage() {
         <Text size="3" color="gray">
           Your email address (to sign you in), a display name if you set one,
           your plan and when your trial ends, and the history you build in the app: follows, watches,
-          ratings, and your settings. That is the whole list. There are no
+          ratings, and your settings. If you import a file, we keep its titles
+          and dates until 30 days after you are done with it, or 90 days if you
+          never answer what we ask about it. That is the whole list. There are no
           analytics scripts, no trackers, and no advertising on stubs.tv.
         </Text>
 
@@ -63,8 +65,9 @@ export default function PrivacyPage() {
           </Table.Body>
         </Table.Root>
         <Text size="3" color="gray">
-          TheTVDB, the metadata source, receives no user data — those requests
-          run server-side and carry no user identifiers.
+          Titles you search for or import are looked up at TheTVDB, the
+          metadata source. Those requests come from our server and don&apos;t
+          say who they are for.
         </Text>
 
         <Heading size="4">Cookies</Heading>
