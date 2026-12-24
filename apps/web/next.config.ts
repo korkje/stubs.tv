@@ -14,7 +14,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
   // Workspace packages ship as TypeScript source.
-  transpilePackages: ["@stubs/metadata", "@stubs/db", "@stubs/tvtime-import"],
+  transpilePackages: [
+    "@stubs/metadata",
+    "@stubs/db",
+    "@stubs/title-match",
+    "@stubs/tvtime-import",
+  ],
   // Lets `next dev` be reached through `tailscale serve` for testing on a
   // phone (dev-only: the option only affects the dev server's origin checks
   // on /_next/* assets and HMR). Next's `*` matches a single dot-separated

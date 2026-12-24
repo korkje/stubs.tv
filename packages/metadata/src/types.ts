@@ -16,6 +16,26 @@ export interface SearchResult {
   posterUrl: string | null;
 }
 
+/** A title with every name it goes by, for matching (@stubs/title-match). */
+export interface NamedTitle {
+  providerId: ProviderId;
+  name: string;
+  /** In its own language, when that is not `name`. */
+  originalName: string | null;
+  /** ISO 639-2. */
+  originalLanguage: string | null;
+  year: number | null;
+  names: string[];
+  aliases: string[];
+}
+
+export interface EpisodeNames {
+  seasonNumber: number;
+  number: number;
+  aired: string | null;
+  names: string[];
+}
+
 export interface SeasonSummary {
   number: number;
   name: string | null;
@@ -103,6 +123,20 @@ export interface MetadataProvider {
    * people, mostly. Order is not meaningful across kinds; callers rank.
    */
   search(query: string, options?: { limit?: number }): Promise<SearchResult[]>;
+  /** One kind only, and one request, unlike `search`. */
+  findTitles(
+    kind: TitleKind,
+    query: string,
+    options?: { limit?: number }
+  ): Promise<NamedTitle[]>;
+  /**
+   * Every episode with its titles in the given languages (ISO 639-2, null for
+   * the show's own). At least one request per language.
+   */
+  getEpisodeNames(
+    id: ProviderId,
+    languages: (string | null)[]
+  ): Promise<EpisodeNames[]>;
   getSeries(id: ProviderId): Promise<SeriesDetail | null>;
   getEpisodes(id: ProviderId): Promise<EpisodeDetail[]>;
   getMovie(id: ProviderId): Promise<MovieDetail | null>;

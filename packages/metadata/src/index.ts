@@ -1,8 +1,10 @@
 export type {
   ChangedSinceResult,
   EpisodeDetail,
+  EpisodeNames,
   MetadataProvider,
   MovieDetail,
+  NamedTitle,
   ProviderChange,
   ProviderId,
   SearchResult,

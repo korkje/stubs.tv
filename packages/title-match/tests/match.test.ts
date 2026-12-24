@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { assignRun, groupRows, matchGroup, runLengths } from "../src/index";
+import {
+  assignRun,
+  groupRows,
+  languagesOf,
+  matchGroup,
+  runLengths,
+} from "../src/index";
 import type { Episode, HistoryRow, Title, TitleSource } from "../src/index";
 
 // Every show, film and viewer here is made up.
@@ -316,6 +322,19 @@ describe("films", () => {
     expect(await match([row("Paper Moonrise: Trailer")], source([]))).toEqual([
       "trailer",
     ]);
+  });
+});
+
+describe("languagesOf", () => {
+  it("goes by the word for season, the most used first", () => {
+    const rows = [
+      "Harbour Lights: Staffel 1: Ebbe",
+      "Harbour Lights: Sesong 1: Fjære",
+      "Harbour Lights: Sesong 2: Tau",
+      "Paper Moonrise",
+    ].map((title) => row(title));
+    expect(languagesOf(rows)).toEqual(["nor", "deu"]);
+    expect(languagesOf([row("Harbour Lights: Season 1: Salt")])).toEqual([]);
   });
 });
 

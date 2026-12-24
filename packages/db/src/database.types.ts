@@ -207,28 +207,41 @@ export type Database = {
           created_at: string
           entity_id: number
           entity_type: Database["public"]["Enums"]["entity_type"]
+          import_job_id: number | null
           user_id: string
         }
         Insert: {
           created_at?: string
           entity_id: number
           entity_type: Database["public"]["Enums"]["entity_type"]
+          import_job_id?: number | null
           user_id: string
         }
         Update: {
           created_at?: string
           entity_id?: number
           entity_type?: Database["public"]["Enums"]["entity_type"]
+          import_job_id?: number | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "follows_import_job_id_user_id_fkey"
+            columns: ["import_job_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       import_jobs: {
         Row: {
+          add_sure: boolean
           counts: Json
           created_at: string
           finished_at: string | null
           id: number
+          kind: string
           report: Json
           reported: Json
           source: string
@@ -236,10 +249,12 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          add_sure?: boolean
           counts?: Json
           created_at?: string
           finished_at?: string | null
           id?: never
+          kind?: string
           report?: Json
           reported?: Json
           source: string
@@ -247,10 +262,12 @@ export type Database = {
           user_id: string
         }
         Update: {
+          add_sure?: boolean
           counts?: Json
           created_at?: string
           finished_at?: string | null
           id?: never
+          kind?: string
           report?: Json
           reported?: Json
           source?: string
@@ -317,6 +334,100 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "movies_seen"
             referencedColumns: ["movie_id"]
+          },
+        ]
+      }
+      import_rows: {
+        Row: {
+          attempts: number
+          candidates: number[] | null
+          entity_id: number | null
+          entity_type: Database["public"]["Enums"]["entity_type"] | null
+          episode: number | null
+          episode_title: string | null
+          fingerprint: string
+          group_no: number
+          id: number
+          job_id: number
+          match: string | null
+          position: number
+          season: number | null
+          series_id: number | null
+          status: string
+          title: string | null
+          type: string | null
+          user_id: string
+          watched_on: string | null
+          why: string | null
+          year: number | null
+        }
+        Insert: {
+          attempts?: number
+          candidates?: number[] | null
+          entity_id?: number | null
+          entity_type?: Database["public"]["Enums"]["entity_type"] | null
+          episode?: number | null
+          episode_title?: string | null
+          fingerprint: string
+          group_no: number
+          id?: never
+          job_id: number
+          match?: string | null
+          position: number
+          season?: number | null
+          series_id?: number | null
+          status?: string
+          title?: string | null
+          type?: string | null
+          user_id: string
+          watched_on?: string | null
+          why?: string | null
+          year?: number | null
+        }
+        Update: {
+          attempts?: number
+          candidates?: number[] | null
+          entity_id?: number | null
+          entity_type?: Database["public"]["Enums"]["entity_type"] | null
+          episode?: number | null
+          episode_title?: string | null
+          fingerprint?: string
+          group_no?: number
+          id?: never
+          job_id?: number
+          match?: string | null
+          position?: number
+          season?: number | null
+          series_id?: number | null
+          status?: string
+          title?: string | null
+          type?: string | null
+          user_id?: string
+          watched_on?: string | null
+          why?: string | null
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_rows_job_id_user_id_fkey"
+            columns: ["job_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "import_rows_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_rows_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_progress"
+            referencedColumns: ["series_id"]
           },
         ]
       }
@@ -500,6 +611,7 @@ export type Database = {
           created_at: string
           entity_id: number
           entity_type: Database["public"]["Enums"]["entity_type"]
+          import_job_id: number | null
           score: number
           updated_at: string
           user_id: string
@@ -508,6 +620,7 @@ export type Database = {
           created_at?: string
           entity_id: number
           entity_type: Database["public"]["Enums"]["entity_type"]
+          import_job_id?: number | null
           score: number
           updated_at?: string
           user_id: string
@@ -516,11 +629,20 @@ export type Database = {
           created_at?: string
           entity_id?: number
           entity_type?: Database["public"]["Enums"]["entity_type"]
+          import_job_id?: number | null
           score?: number
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ratings_import_job_id_user_id_fkey"
+            columns: ["import_job_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       seasons: {
         Row: {
@@ -636,6 +758,7 @@ export type Database = {
           entity_id: number
           entity_type: Database["public"]["Enums"]["entity_type"]
           id: number
+          import_job_id: number | null
           user_id: string
           watched_at: string | null
         }
@@ -644,6 +767,7 @@ export type Database = {
           entity_id: number
           entity_type: Database["public"]["Enums"]["entity_type"]
           id?: never
+          import_job_id?: number | null
           user_id: string
           watched_at?: string | null
         }
@@ -652,10 +776,19 @@ export type Database = {
           entity_id?: number
           entity_type?: Database["public"]["Enums"]["entity_type"]
           id?: never
+          import_job_id?: number | null
           user_id?: string
           watched_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "watches_import_job_id_user_id_fkey"
+            columns: ["import_job_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
     }
     Views: {
@@ -806,9 +939,29 @@ export type Database = {
       calendar_feed: { Args: { p_token: string }; Returns: Json }
       ensure_email_identity: { Args: never; Returns: undefined }
       export_user_data: { Args: never; Returns: Json }
+      import_add_rows: {
+        Args: { p_job_id: number; p_row_ids?: number[]; p_user_id: string }
+        Returns: number
+      }
+      import_drop_rows: {
+        Args: { p_job_id: number; p_row_ids?: number[]; p_user_id: string }
+        Returns: number
+      }
+      import_end_matching: { Args: { p_job_id: number }; Returns: boolean }
+      import_fail_group: {
+        Args: { p_group_no: number; p_job_id: number; p_max: number }
+        Returns: undefined
+      }
       import_materialise_series: {
         Args: { p_job_id: number; p_series_id: number }
         Returns: Json
+      }
+      import_next_groups: {
+        Args: { p_after: number; p_job_id: number; p_limit: number }
+        Returns: {
+          group_no: number
+          rows: Json
+        }[]
       }
       import_pending_series: {
         Args: { p_job_id: number; p_limit: number }
@@ -816,6 +969,16 @@ export type Database = {
           followed: boolean
           series_id: number
         }[]
+      }
+      import_save_matches: {
+        Args: { p_job_id: number; p_rows: Json }
+        Returns: undefined
+      }
+      import_settle: { Args: { p_job_id: number }; Returns: undefined }
+      import_sweep: { Args: never; Returns: undefined }
+      import_undo: {
+        Args: { p_job_id: number; p_user_id: string }
+        Returns: boolean
       }
       invalidate_followed_series: { Args: never; Returns: number }
       mark_episodes_seen: {

@@ -1,8 +1,10 @@
 import type {
   ChangedSinceResult,
   EpisodeDetail,
+  EpisodeNames,
   MetadataProvider,
   MovieDetail,
+  NamedTitle,
   ProviderChange,
   ProviderId,
   SearchResult,
@@ -22,6 +24,7 @@ import {
   SERIES_BACKGROUND,
   mapEpisode,
   mapMovie,
+  mapNamedTitle,
   mapSearchResult,
   mapSeries,
   pickBackdrop,
@@ -71,6 +74,27 @@ function mapUpdateRecord(
 export function createTvdbProvider(apiKey: string): MetadataProvider {
   const client = new TvdbClient(apiKey);
 
+  /** Every episode, titled in one language, or in the show's own for null. */
+  async function episodesIn(
+    id: ProviderId,
+    language: string | null
+  ): Promise<EpisodeDetail[]> {
+    const episodes: EpisodeDetail[] = [];
+    const path = `/series/${id}/episodes/default${language ? `/${language}` : ""}`;
+    for (let page = 0; page < MAX_EPISODE_PAGES; page++) {
+      const body = await client.get<TvdbEpisodesPage>(`${path}?page=${page}`);
+      if (!body) break;
+
+      for (const raw of body.data?.episodes ?? []) {
+        const mapped = mapEpisode(raw);
+        if (mapped) episodes.push(mapped);
+      }
+
+      if (!body.links?.next) break;
+    }
+    return episodes;
+  }
+
   return {
     name: "tvdb",
 
@@ -115,26 +139,39 @@ export function createTvdbProvider(apiKey: string): MetadataProvider {
     },
 
     async getEpisodes(id: ProviderId): Promise<EpisodeDetail[]> {
-      const episodes: EpisodeDetail[] = [];
+      // The /eng variant returns English episode titles and synopses. It is
+      // never worse than the untranslated list: identical for English shows,
+      // and populated where the plain list leaves names empty.
+      return episodesIn(id, "eng");
+    },
 
-      for (let page = 0; page < MAX_EPISODE_PAGES; page++) {
-        // The /eng variant returns English episode titles and synopses. It is
-        // never worse than the untranslated list: identical for English shows,
-        // and populated where the plain list leaves names empty.
-        const body = await client.get<TvdbEpisodesPage>(
-          `/series/${id}/episodes/default/eng?page=${page}`
-        );
-        if (!body) break;
+    async findTitles(kind, query, options): Promise<NamedTitle[]> {
+      const trimmed = query.trim();
+      if (!trimmed) return [];
+      const params = new URLSearchParams({
+        query: trimmed,
+        type: kind,
+        limit: String(options?.limit ?? 15),
+      });
+      const body = await client.get<TvdbSearchResult[]>(`/search?${params}`);
+      return (body?.data ?? [])
+        .map(mapNamedTitle)
+        .filter((title): title is NamedTitle => title !== null);
+    },
 
-        for (const raw of body.data?.episodes ?? []) {
-          const mapped = mapEpisode(raw);
-          if (mapped) episodes.push(mapped);
-        }
-
-        if (!body.links?.next) break;
+    async getEpisodeNames(id, languages): Promise<EpisodeNames[]> {
+      const lists = await Promise.all(
+        languages.map((language) => episodesIn(id, language))
+      );
+      const all = new Map<string, EpisodeNames>();
+      for (const episode of lists.flat()) {
+        const { seasonNumber, number, aired, name } = episode;
+        const key = `${seasonNumber}:${number}`;
+        const entry = all.get(key) ?? { seasonNumber, number, aired, names: [] };
+        if (name && !entry.names.includes(name)) entry.names.push(name);
+        all.set(key, entry);
       }
-
-      return episodes;
+      return [...all.values()];
     },
 
     async getMovie(id: ProviderId): Promise<MovieDetail | null> {

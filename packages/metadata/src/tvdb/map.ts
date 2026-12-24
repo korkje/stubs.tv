@@ -1,6 +1,7 @@
 import type {
   EpisodeDetail,
   MovieDetail,
+  NamedTitle,
   SearchResult,
   SeriesDetail,
   TitleKind,
@@ -121,6 +122,24 @@ export function mapSearchResult(raw: TvdbSearchResult): SearchResult | null {
     year: year(raw.year) ?? year(raw.first_air_time?.slice(0, 4)),
     overview: text(raw.overviews?.[LANGUAGE]) ?? text(raw.overview),
     posterUrl: image(raw.image_url),
+  };
+}
+
+export function mapNamedTitle(raw: TvdbSearchResult): NamedTitle | null {
+  const providerId = text(raw.tvdb_id);
+  const original = text(raw.name);
+  if (!providerId || !original) return null;
+
+  const names = Object.values(raw.translations ?? {}).map(text);
+  const name = text(raw.translations?.[LANGUAGE]) ?? original;
+  return {
+    providerId,
+    name,
+    originalName: original === name ? null : original,
+    originalLanguage: text(raw.primary_language),
+    year: year(raw.year) ?? year(raw.first_air_time?.slice(0, 4)),
+    names: names.filter((n): n is string => n !== null),
+    aliases: (raw.aliases ?? []).filter((alias) => text(alias) !== null),
   };
 }
 

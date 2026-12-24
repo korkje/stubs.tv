@@ -226,6 +226,8 @@ export async function setRating(
         entity_type: entityType,
         entity_id: entityId,
         score,
+        // Theirs now, so undoing an import must leave it.
+        import_job_id: null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,entity_type,entity_id" }

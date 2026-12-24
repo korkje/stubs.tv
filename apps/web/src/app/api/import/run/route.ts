@@ -8,6 +8,7 @@ import { getMetadataProvider } from "@/lib/metadata/provider";
 import { normaliseTitle, yearsClose } from "@/lib/import/match";
 import type { ImportCounts } from "@/lib/import/types";
 import { jobClock } from "@/lib/import/clock";
+import { runMatchJob } from "@/lib/import/match-job";
 import { isCronRequest } from "@/lib/cron-auth";
 
 /**
@@ -25,6 +26,9 @@ import { isCronRequest } from "@/lib/cron-auth";
  * with everything. Open jobs split each invocation evenly, oldest first
  * (lib/import/clock.ts), so one big import can't keep newer ones waiting.
  * Every step is idempotent, so a crash anywhere re-runs.
+ *
+ * Imports from anywhere (docs/plans/import-inbox.md) share the queue and the
+ * clock, but are matched by lib/import/match-job.ts.
  */
 const DEADLINE_MS = 20_000;
 /** Held back at every checkpoint for the step already in flight. */
@@ -34,6 +38,11 @@ const MAX_ATTEMPTS = 3;
 /** How many series ids to claim from the queue per query. */
 const SERIES_PAGE = 20;
 const MOVIE_PAGE = 50;
+/**
+ * Requests to the provider that matching may make per invocation, all jobs
+ * together. The key is shared with everyone's searches and page views.
+ */
+const MATCH_CALLS = 600;
 
 type Service = ReturnType<typeof createServiceClient>;
 
@@ -52,7 +61,7 @@ export async function GET(request: Request) {
 
   const { data: jobs, error: jobsError } = await supabase
     .from("import_jobs")
-    .select("id, user_id, status, counts")
+    .select("id, kind, user_id, status, counts")
     .in("status", ["queued", "running"])
     .order("created_at", { ascending: true });
   if (jobsError) {
@@ -61,11 +70,28 @@ export async function GET(request: Request) {
 
   const results: Record<string, unknown>[] = [];
   const errors: string[] = [];
+  const { error: sweepError } = await supabase.rpc("import_sweep");
+  if (sweepError) errors.push(`sweep: ${sweepError.message}`);
+
   const open = jobs ?? [];
+  let matchCalls = MATCH_CALLS;
   for (const [index, job] of open.entries()) {
     if (timeLeft() < RESERVE_MS) break;
     const clock = jobClock(timeLeft, open.length - index, RESERVE_MS);
     try {
+      if (job.kind === "inbox") {
+        const matching = open.slice(index).filter((j) => j.kind === "inbox");
+        const result = await runMatchJob(
+          supabase,
+          job.id,
+          clock,
+          RESERVE_MS,
+          Math.ceil(matchCalls / matching.length)
+        );
+        matchCalls = Math.max(0, matchCalls - result.calls);
+        results.push(result as unknown as Record<string, unknown>);
+        continue;
+      }
       results.push(await runJob(supabase, job.id, job.counts as unknown as ImportCounts, clock));
     } catch (error) {
       // Leave the job as-is: everything is idempotent and the next tick
@@ -228,6 +254,7 @@ async function runJob(
           entity_type: "movie",
           entity_id: movieId,
           watched_at: movie.watched_at,
+          import_job_id: jobId,
         },
         { onConflict: "user_id,entity_type,entity_id", ignoreDuplicates: true }
       );

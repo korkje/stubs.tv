@@ -120,6 +120,8 @@ watches                          -- one row per watched episode or movie
   entity_id     bigint
   watched_at    timestamptz      -- when the user watched it (editable)
   created_at    timestamptz
+  import_job_id bigint nullable  -- the import that added it, for undo; also on
+                                 -- follows and ratings
   UNIQUE (user_id, entity_type, entity_id)
 
 ratings                          -- deliberately separate from watches
@@ -130,7 +132,36 @@ ratings                          -- deliberately separate from watches
   created_at    timestamptz
   updated_at    timestamptz
   PK (user_id, entity_type, entity_id)
+
+import_jobs                      -- read by the owner, written by the server
+  id            bigint PK        -- only, like import_rows (ADR-0022)
+  user_id       uuid FK
+  kind          text: tvtime | inbox
+  source        text             -- "Netflix", "tvtime-gdpr-csv"
+  status        text: preparing | queued | running | review | done | undone
+                    | failed     -- review: something waits for an answer
+  add_sure      boolean          -- add sure matches without asking
+  counts        jsonb
+  created_at, finished_at
+
+import_rows                      -- one line of an import from anywhere
+  id            bigint PK        -- (docs/plans/import-inbox.md)
+  job_id, user_id FK → import_jobs
+  group_no, position             -- what is matched together, oldest first
+  title, type, season, episode,  -- as sent; deleted 30 days after the import
+  episode_title, year,           -- is finished
+  watched_on
+  fingerprint   text             -- recognises the row if it is sent again
+  match         text: sure | check | not-found | nameless | trailer
+  why           text
+  entity_type, entity_id, series_id, candidates   -- what it matched
+  status        text: pending | waiting | added | seen | dropped
+  UNIQUE (user_id, fingerprint)
 ```
+
+TV Time's imports keep their own queue, `import_watch_intents` and
+`import_movie_intents`. The functions that match, add, drop and undo are in
+migration `20261224170000_import_inbox.sql`.
 
 ## Signup policy
 
@@ -200,6 +231,7 @@ refreshed on write or on cron. Not needed for MVP.
 ## GDPR touchpoints
 
 - Export = dump of the user's `profiles`, `billing`, `follows`, `watches`,
-  `ratings` (JSON).
+  `ratings` and imports, with the rows as they were sent for as long as we hold
+  them (JSON).
 - Delete = cascade delete from `auth.users` through all user tables.
 - Metadata tables contain no personal data.
