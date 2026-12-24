@@ -106,6 +106,18 @@ export interface Inbox {
   follow: (InboxTitle & { last: string | null })[];
 }
 
+/** A line for the user's AI agent, as the file has it. */
+export interface OpenLine {
+  line: number;
+  title: string;
+  type: string | null;
+  season: number | null;
+  episode: number | null;
+  episodeTitle: string | null;
+  year: number | null;
+  watchedOn: string | null;
+}
+
 /** One line of a show, and the episode it is as far as we know. */
 export interface ShowLine {
   id: number;

@@ -10,11 +10,31 @@ import { ensureMovieIngested } from "@/lib/metadata/ingest";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { requireWriteAccess } from "@/lib/plan";
-import { fitRun, readInbox, readLines, readShow, readShowRows } from "./inbox";
+import {
+  fitRun,
+  readInbox,
+  readLines,
+  readOpenLines,
+  readShow,
+  readShowRows,
+} from "./inbox";
 import { kickImportWorker } from "./kick";
+import { MAX_ANSWER_ROUNDS } from "./limits";
 import { releaseImport, reserveImport, type ImportRefused } from "./reserve";
-import { checkRows, checkSource, queueRows, type SentRow } from "./rows";
-import type { Inbox, InboxCounts, InboxLine, ShowChoice } from "./types";
+import {
+  checkRows,
+  checkSource,
+  queueAnswers,
+  queueRows,
+  type SentRow,
+} from "./rows";
+import type {
+  Inbox,
+  InboxCounts,
+  InboxLine,
+  OpenLine,
+  ShowChoice,
+} from "./types";
 
 function fail(context: string, error: { message: string } | null): void {
   if (error) throw new Error(`Could not ${context}: ${error.message}`);
@@ -291,6 +311,45 @@ export async function pickFilm(
   fail("add the film", error);
   refreshOthers();
   return readInbox(supabase, jobId);
+}
+
+/** What the user can hand to their AI agent. Reads only. */
+export async function getOpenLines(jobId: number): Promise<OpenLine[]> {
+  return readOpenLines(await createClient(), checkId(jobId));
+}
+
+/**
+ * Looks up what the user's AI agent said the open lines are. What holds up
+ * waits for the user to agree; the rest is left as it was.
+ */
+export async function sendAnswers(
+  jobId: number,
+  answers: (Omit<SentRow, "watchedOn"> & { line: number })[]
+): Promise<{ inbox: Inbox | null; taken: number } | ImportRefused> {
+  const { supabase, userId } = await requireWriteAccess();
+  const { data, error } = await createServiceClient().rpc(
+    "import_take_answers",
+    {
+      p_user_id: userId,
+      p_job_id: checkId(jobId),
+      p_rows: queueAnswers(answers),
+      p_max_rounds: MAX_ANSWER_ROUNDS,
+    }
+  );
+  // The index that allows one open import at a time.
+  if (error?.code === "23505")
+    return {
+      refused:
+        "Another import is being looked up. Send the answers when it is done.",
+    };
+  fail("send the answers", error);
+  // Null, though the types don't say so.
+  if ((data as number | null) === null)
+    return {
+      refused: `This import can’t take answers now. It takes them when nothing is being looked up, and at most ${MAX_ANSWER_ROUNDS} times.`,
+    };
+  if (data! > 0) await kickImportWorker();
+  return { inbox: await readInbox(supabase, jobId), taken: data! };
 }
 
 /** Follows the chosen shows, none included, and stops asking. */

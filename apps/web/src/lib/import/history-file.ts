@@ -46,7 +46,7 @@ const COLUMNS: Record<string, string> = {
   date: "watchedOn",
 };
 
-const TYPES: Record<string, FileRow["type"]> = {
+export const TYPES: Record<string, FileRow["type"]> = {
   movie: "movie",
   film: "movie",
   episode: "episode",
@@ -187,14 +187,14 @@ export function readHistoryFile(
 }
 
 /** Whichever the first line has most of. */
-function separatorOf(text: string): string {
+export function separatorOf(text: string): string {
   const first = /^.*/.exec(text.replace(/^\ufeff/, ""))![0];
   const uses = (separator: string) => first.split(separator).length;
   return [",", ";", "\t"].reduce((a, b) => (uses(b) > uses(a) ? b : a));
 }
 
 /** Null when empty, false when it isn't a whole number in range. */
-function whole(text: string, min: number, max: number): number | null | false {
+export function whole(text: string, min: number, max: number): number | null | false {
   if (!text) return null;
   // Tools that hold a column as decimals write "3.0".
   const number = /^\d+(?:\.0+)?$/.test(text) ? Number(text) : NaN;

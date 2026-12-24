@@ -19,6 +19,7 @@ import type {
   InboxBundle,
   InboxCounts,
   InboxLine,
+  OpenLine,
   ShowChoice,
 } from "./types";
 
@@ -179,6 +180,45 @@ export async function readLines(
     watchedOn: row.watched_on,
     matched: names.get(`${row.entity_type}-${row.entity_id}`) ?? null,
   }));
+}
+
+/**
+ * The lines the user's AI agent can help with: those we only guessed at or
+ * didn't find. Not those without a name, which only the user can know.
+ */
+export async function readOpenLines(
+  supabase: Client,
+  jobId: number
+): Promise<OpenLine[]> {
+  const read = (from: number) =>
+    supabase
+      .from("import_waiting")
+      .select(
+        "id, title, type, season, episode, episode_title, year, watched_on"
+      )
+      .eq("job_id", jobId)
+      .in("match", ["check", "not-found"])
+      .not("bundle", "like", "agent-%")
+      .order("position")
+      .range(from, from + PAGE - 1);
+  const lines: OpenLine[] = [];
+  for (;;) {
+    const { data, error } = await read(lines.length);
+    fail("load the open lines", error);
+    lines.push(
+      ...data!.map((row) => ({
+        line: row.id!,
+        title: row.title ?? "",
+        type: row.type,
+        season: row.season,
+        episode: row.episode,
+        episodeTitle: row.episode_title,
+        year: row.year,
+        watchedOn: row.watched_on,
+      }))
+    );
+    if (data!.length < PAGE) return lines;
+  }
 }
 
 /** A show's episodes in order, specials first. */

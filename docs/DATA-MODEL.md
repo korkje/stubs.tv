@@ -156,6 +156,7 @@ import_rows                      -- one line of an import from anywhere
   match         text: sure | check | not-found | nameless | trailer
   why           text
   entity_type, entity_id, series_id, candidates   -- what it matched
+  answer        jsonb            -- what the user's agent said, until looked up
   status        text: pending | waiting | added | seen | dropped
   UNIQUE (user_id, fingerprint)
 ```
@@ -166,6 +167,8 @@ migration `20261224170000_import_inbox.sql`. What the inbox reads (the
 `import_waiting` view, `import_inbox()`, `import_overview()`) and its answers
 are in `20261224200000_import_inbox_page.sql` (ADR-0029), and
 `20261224210000_import_one_answer_per_show.sql` for how rows are bundled.
+`20261225100000_import_agent_answers.sql` takes the answers of the user's AI
+agent.
 
 ## Signup policy
 

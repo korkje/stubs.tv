@@ -40,6 +40,7 @@ import {
 } from "@/lib/import/inbox-text";
 import type { Inbox, InboxBundle, ShowChoice } from "@/lib/import/types";
 import type { SearchHit } from "@/lib/search/types";
+import { AgentHelp } from "./AgentHelp";
 import { EpisodePicker } from "./EpisodePicker";
 import { InboxRow } from "./InboxRow";
 import { SeenLines } from "./SeenLines";
@@ -188,8 +189,15 @@ export function ImportInbox({
     }
   };
 
+  const byAgent = bundles.filter((b) => b.id.startsWith("agent-"));
+  const agentTitles = byAgent.reduce((sum, b) => sum + b.titles, 0);
   const by = (match: InboxBundle["match"]) =>
-    bundles.filter((b) => b.match === match);
+    bundles.filter((b) => b.match === match && !byAgent.includes(b));
+  // Those without a name only the user can know.
+  const openLines = [...by("check"), ...by("not-found")].reduce(
+    (sum, b) => sum + b.lines,
+    0
+  );
   // The films come last, whatever their number.
   const sure = by("sure").sort(
     (a, b) => Number(a.id === "films") - Number(b.id === "films")
@@ -302,6 +310,82 @@ export function ImportInbox({
             )
           }
         </Section>
+      )}
+
+      <Section
+        title="From your agent"
+        text="What it said these are, and we know the titles. Look them over before you add them."
+        items={byAgent}
+        action={
+          <Button
+            size="3"
+            loading={busy === "agent"}
+            disabled={busy !== null}
+            onClick={() =>
+              answer("agent", () =>
+                addImportRows(
+                  jobId,
+                  byAgent.flatMap((b) => b.ids)
+                )
+              )
+            }
+          >
+            Add {agentTitles === 1 ? "it" : `all ${number(agentTitles)}`}
+          </Button>
+        }
+      >
+        {(b) => {
+          const [film] = b.films ?? [];
+          return film ? (
+            <InboxRow
+              {...row(b)}
+              name={film.year ? `${film.name}, ${film.year}` : film.name}
+              posterUrl={film.posterUrl}
+              actions={
+                <>
+                  {button(b, "Another title", () => setPicking({ bundle: b }))}
+                  {button(b, "Leave out", () => leaveOut(b))}
+                </>
+              }
+            >
+              “{b.title}”
+            </InboxRow>
+          ) : (
+            <InboxRow
+              {...row(b)}
+              name={b.series?.name ?? sentName(b)}
+              posterUrl={b.series?.posterUrl ?? null}
+              actions={
+                <>
+                  {button(b, "Go through", () => open(b, b.series!.id))}
+                  {button(b, "Leave out", () => leaveOut(b))}
+                </>
+              }
+            >
+              {count(b.titles, "episode")}, {seasonsText(b.seasons)}
+              {b.series?.name !== sentName(b) &&
+                `. “${sentName(b)}” in the file`}
+            </InboxRow>
+          );
+        }}
+      </Section>
+
+      {!matching && openLines > 0 && (
+        <Flex direction="column" gap="3" align="start">
+          <Text as="p" size="2" color="gray">
+            {count(openLines, "line")} below{" "}
+            {openLines === 1 ? "needs" : "need"} an answer from you. Your own AI
+            agent can help with {openLines === 1 ? "it" : "them"}.
+          </Text>
+          <AgentHelp
+            jobId={jobId}
+            source={inbox.source}
+            disabled={busy !== null}
+            onSent={(next) => {
+              if (next) setInbox(next);
+            }}
+          />
+        </Flex>
       )}
 
       <Section

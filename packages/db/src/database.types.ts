@@ -237,6 +237,7 @@ export type Database = {
       import_jobs: {
         Row: {
           add_sure: boolean
+          answer_rounds: number
           counts: Json
           created_at: string
           finished_at: string | null
@@ -251,6 +252,7 @@ export type Database = {
         }
         Insert: {
           add_sure?: boolean
+          answer_rounds?: number
           counts?: Json
           created_at?: string
           finished_at?: string | null
@@ -265,6 +267,7 @@ export type Database = {
         }
         Update: {
           add_sure?: boolean
+          answer_rounds?: number
           counts?: Json
           created_at?: string
           finished_at?: string | null
@@ -342,6 +345,7 @@ export type Database = {
       }
       import_rows: {
         Row: {
+          answer: Json | null
           attempts: number
           candidates: number[] | null
           entity_id: number | null
@@ -365,6 +369,7 @@ export type Database = {
           year: number | null
         }
         Insert: {
+          answer?: Json | null
           attempts?: number
           candidates?: number[] | null
           entity_id?: number | null
@@ -388,6 +393,7 @@ export type Database = {
           year?: number | null
         }
         Update: {
+          answer?: Json | null
           attempts?: number
           candidates?: number[] | null
           entity_id?: number | null
@@ -1098,6 +1104,15 @@ export type Database = {
       }
       import_settle: { Args: { p_job_id: number }; Returns: undefined }
       import_sweep: { Args: never; Returns: undefined }
+      import_take_answers: {
+        Args: {
+          p_job_id: number
+          p_max_rounds: number
+          p_rows: Json
+          p_user_id: string
+        }
+        Returns: number
+      }
       import_undo: {
         Args: { p_job_id: number; p_user_id: string }
         Returns: boolean

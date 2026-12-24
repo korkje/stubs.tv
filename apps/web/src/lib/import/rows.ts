@@ -102,6 +102,33 @@ export function checkRows(rows: unknown): Omit<HistoryRow, "id">[] {
   });
 }
 
+const splitGroups = (groups: HistoryRow[][]) =>
+  groups.flatMap((group) =>
+    Array.from({ length: Math.ceil(group.length / MAX_GROUP) }, (_, i) =>
+      group.slice(i * MAX_GROUP, (i + 1) * MAX_GROUP)
+    )
+  );
+
+/** An agent's answers as import_take_answers takes them, checked as rows are. */
+export function queueAnswers(answers: unknown) {
+  // Its rows don't name one of the import's.
+  const rows = checkRows(answers).map((row, i) => {
+    const { line } = (answers as { line: unknown }[])[i];
+    if (!Number.isSafeInteger(line)) throw new Error("Invalid line");
+    return { ...row, id: line as number };
+  });
+  if (new Set(rows.map((row) => row.id)).size !== rows.length)
+    throw new Error("Two answers for one line");
+  const { groups } = groupRows(rows);
+  return splitGroups(groups).flatMap((group, i) =>
+    group.map(({ id, title, type, season, episode, episodeTitle, year }) => ({
+      id,
+      group: i,
+      answer: { title, type, season, episode, episodeTitle, year },
+    }))
+  );
+}
+
 export function checkSource(source: unknown): string {
   const name = text(source, "source");
   if (name === null || name.length > 40) throw new Error("Invalid source");
@@ -121,11 +148,7 @@ export function queueRows(
   const { groups, nameless } = groupRows(
     rows.map((row, id) => ({ ...row, id }))
   );
-  const split = groups.flatMap((group) =>
-    Array.from({ length: Math.ceil(group.length / MAX_GROUP) }, (_, i) =>
-      group.slice(i * MAX_GROUP, (i + 1) * MAX_GROUP)
-    )
-  );
+  const split = splitGroups(groups);
 
   const queued: QueuedRow[] = [];
   const seen = new Map<string, number>();

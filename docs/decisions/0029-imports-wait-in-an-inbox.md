@@ -27,9 +27,15 @@ showed, is [docs/plans/import-inbox.md](../plans/import-inbox.md).
 4. **Undo goes by the import's id** on `watches`, `follows` and `ratings`. It
    removes what the import added and nothing else. TV Time's imports have it
    too, from when the column was added.
-5. **Shows are followed only if the user picks them.** They are asked once per
+5. **The user's AI agent can answer, but not accept.** The inbox gives out the
+   open lines as a text with instructions, and reads the answer back. The user
+   carries both, so it needs no account, key or agreement with any service. An
+   answer is looked up by the worker like any line. What holds up waits as a
+   question of its own, never as sure and never added by itself; what doesn't
+   leaves the line as it was. Ten rounds per import.
+6. **Shows are followed only if the user picks them.** They are asked once per
    import, about shows still running.
-6. **Imports are a page, not a settings tab.** `/app/import` lists them all and
+7. **Imports are a page, not a settings tab.** `/app/import` lists them all and
    `/app/import/<id>` is the inbox, or TV Time's summary. A dot on the user
    menu says that something waits. The plan had a link in the feed; the dot
    shows on every page and takes no room there.

@@ -221,6 +221,17 @@ asked for the profile, read every page of the history, left out the trailer, the
 barely started film and the show without episodes, and its file was read in
 full.
 
+### Asking an agent about the rest
+
+"Ask your AI agent" in the inbox copies the open lines with instructions
+(`lib/import/agent.ts`), and takes the agent's answer back as it is. It gives
+no names of ours, only the lines as the file has them. Lines without a show's
+name are not in it: only the user can know those.
+
+Tried with the 395 lines of the real file that were open and an agent that had
+only the text: it answered 390, 377 of them held up, and of those read by hand
+only one show's numbering was in doubt.
+
 ### The MCP server, later
 
 The same import with no file. To start, an agent can:
