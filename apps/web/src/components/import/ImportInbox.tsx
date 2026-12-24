@@ -73,9 +73,11 @@ interface Picking {
 export function ImportInbox({
   initial,
   timeZone,
+  willEmail,
 }: {
   initial: Inbox;
   timeZone: string | null;
+  willEmail: boolean;
 }) {
   const router = useRouter();
   const [inbox, setInbox] = useState(initial);
@@ -258,6 +260,7 @@ export function ImportInbox({
           <Text as="p" size="2" color="gray">
             Looking up titles. A long history takes about 20 minutes, and you
             can close this page. What we find shows up here as we go.
+            {willEmail && " We’ll email you when it’s done."}
           </Text>
         </Flex>
       )}

@@ -126,7 +126,9 @@ export interface CommitResult {
 
 export async function commitImport(
   rawPayload: ImportPayload,
-  report: ParseReport
+  report: ParseReport,
+  /** Send one email when it is done (ADR-0030). */
+  emailMe: boolean
 ): Promise<CommitResult | ImportRefused> {
   const { supabase, userId } = await requireWriteAccess();
   const payload = validatePayload(rawPayload);
@@ -168,6 +170,7 @@ export async function commitImport(
     counts: { ...counts },
     reported: payload.reported,
     report: JSON.parse(JSON.stringify(report)),
+    email_when_done: emailMe === true,
   });
   if ("refused" in reserved) return reserved;
   const { jobId } = reserved;

@@ -73,6 +73,9 @@ place, it is a licence term). You get one API key; that is `TVDB_API_KEY`.
 
 ## 3. Email
 
+This is about sign-in emails. The app's own email, about a finished import, is
+sent through a Cloudflare Workers binding (ADR-0030), so it isn't offered here.
+
 Supabase Auth sends confirmation, magic-link and password-reset emails.
 Two ways to go:
 

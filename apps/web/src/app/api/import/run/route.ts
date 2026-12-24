@@ -8,6 +8,7 @@ import { getMetadataProvider } from "@/lib/metadata/provider";
 import { normaliseTitle, yearsClose } from "@/lib/import/match";
 import type { ImportCounts } from "@/lib/import/types";
 import { jobClock } from "@/lib/import/clock";
+import { sendDoneEmails } from "@/lib/import/done-email";
 import { runMatchJob } from "@/lib/import/match-job";
 import { isCronRequest } from "@/lib/cron-auth";
 
@@ -100,8 +101,15 @@ export async function GET(request: Request) {
     }
   }
 
+  let emails = 0;
+  try {
+    emails = await sendDoneEmails(supabase);
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : String(error));
+  }
+
   return NextResponse.json(
-    { jobs: results, ...(errors.length ? { errors } : {}) },
+    { jobs: results, emails, ...(errors.length ? { errors } : {}) },
     { status: errors.length ? 500 : 200 }
   );
 }

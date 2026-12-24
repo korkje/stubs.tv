@@ -13,7 +13,13 @@ import type { ImportStatus } from "@/lib/import/types";
  * the job finishes. Polling reads only; it must never revalidate the route
  * it lives on (the revalidatePath hazard in lib/tracking/actions.ts).
  */
-export function ImportProgress({ initial }: { initial: ImportStatus }) {
+export function ImportProgress({
+  initial,
+  willEmail,
+}: {
+  initial: ImportStatus;
+  willEmail: boolean;
+}) {
   const router = useRouter();
   const [status, setStatus] = useState(initial);
   const doneRef = useRef(false);
@@ -58,8 +64,9 @@ export function ImportProgress({ initial }: { initial: ImportStatus }) {
       </Text>
       {status.status !== "done" && (
         <Text size="2" color="gray">
-          You can close this page — the import keeps running and your
-          followed shows arrive first.
+          You can close this page — the import keeps running and your followed
+          shows arrive first.
+          {willEmail && " We’ll email you when it’s done."}
         </Text>
       )}
     </Flex>

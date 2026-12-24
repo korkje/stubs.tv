@@ -26,6 +26,7 @@ import {
   type ParseResult,
 } from "@stubs/tvtime-import";
 import { commitImport } from "@/lib/import/actions";
+import { EmailWhenDone } from "./EmailWhenDone";
 import { FileField } from "./FileField";
 import { readArchive, WrongPasswordError } from "./readArchive";
 
@@ -39,13 +40,21 @@ import { readArchive, WrongPasswordError } from "./readArchive";
  * mode "public" renders on /import/tv-time for strangers: same preview,
  * with a signup CTA instead of a commit button.
  */
-export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
+export function TvTimeImporter({
+  mode,
+  canEmail = false,
+}: {
+  mode: "public" | "app";
+  /** Whether this instance can send email. */
+  canEmail?: boolean;
+}) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [parsing, setParsing] = useState(false);
   const [result, setResult] = useState<ParseResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [emailMe, setEmailMe] = useState(false);
   const [committing, startCommit] = useTransition();
 
   const parse = async () => {
@@ -79,7 +88,11 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
     if (!result) return;
     startCommit(async () => {
       try {
-        const started = await commitImport(result.payload, result.report);
+        const started = await commitImport(
+          result.payload,
+          result.report,
+          emailMe
+        );
         if ("refused" in started) return setError(started.refused);
         // Its own page takes over: progress, then the reconciliation.
         router.push(`/app/import/${started.jobId}`);
@@ -212,11 +225,16 @@ export function TvTimeImporter({ mode }: { mode: "public" | "app" }) {
             )}
 
             {mode === "app" ? (
-              <Box>
-                <Button size="3" onClick={commit} loading={committing}>
-                  <CheckCircledIcon /> Import it all
-                </Button>
-              </Box>
+              <>
+                {canEmail && (
+                  <EmailWhenDone checked={emailMe} onChange={setEmailMe} />
+                )}
+                <Box>
+                  <Button size="3" onClick={commit} loading={committing}>
+                    <CheckCircledIcon /> Import it all
+                  </Button>
+                </Box>
+              </>
             ) : (
               <Flex direction="column" gap="2">
                 <Text size="2">

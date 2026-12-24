@@ -26,8 +26,9 @@ product's philosophy makes this easy: watch history is *the user's* data.
    anonymized; Polar keeps the anonymized order records it must hold as
    merchant of record.
 5. **Lawful basis.** Contract (providing the service) for account data;
-   consent only if we ever add optional extras (e.g. email notifications —
-   opt-in, per-purpose).
+   consent for optional extras, opt-in and per purpose. There is one: an
+   email when an import is done, asked for per import with a box that is
+   never ticked beforehand (ADR-0030). It holds numbers and a link, no titles.
 6. **No selling/sharing data.** Ever. Say so plainly in the policy.
 
 ## Processors (to list in the privacy policy)
@@ -35,7 +36,7 @@ product's philosophy makes this easy: watch history is *the user's* data.
 | Processor | Purpose | Data |
 |---|---|---|
 | Supabase (EU) | Database, auth | email, user data |
-| Cloudflare | Hosting, CDN, DNS, transactional email (verification, password reset) | request metadata (IPs in transit), email address |
+| Cloudflare | Hosting, CDN, DNS, transactional email (verification, password reset, a finished import if asked for) | request metadata (IPs in transit), email address |
 | Polar | Payments (merchant of record) | billing details (never stored by us) |
 
 TheTVDB is sent the titles people search for or import. Those requests are

@@ -27,6 +27,12 @@
     // (ADR-0024). Public by design; the secret key lives in Supabase's
     // CAPTCHA settings, never here. Also runtime-read.
     "TURNSTILE_SITE_KEY": "0x4AAAAAAFBin-pDzFRGzMzZ",
+    // Who the app's own email is from, and where its links go (ADR-0030,
+    // lib/email.ts). The address must be on a domain that Cloudflare Email
+    // Service sends for. Unset, or without the EMAIL binding below, nothing
+    // is sent and nothing offers to.
+    "EMAIL_FROM": "noreply@stubs.tv",
+    "SITE_URL": "https://stubs.tv",
     "POLAR_SERVER": "production",
     "POLAR_PRODUCT_MONTHLY": "363dbfa0-1d8b-4dbb-aecb-f3d07b5369a1",
     "POLAR_PRODUCT_ANNUAL": "e75b25c4-ee85-4702-821f-51eeddf721c4",
@@ -57,6 +63,11 @@
       "namespace_id": "28001",
       "simple": { "limit": 40, "period": 60 }
     }
+  ],
+  // The app's own email (ADR-0030). Supabase sends the sign-in emails over
+  // SMTP and has no part in this.
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["noreply@stubs.tv"] }
   ],
   // Scheduled work (dispatched by cron expression in custom-worker.ts):
   // hourly metadata refresh via /api/refresh, and a 5-minute sweep of open

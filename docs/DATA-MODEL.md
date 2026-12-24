@@ -142,6 +142,7 @@ import_jobs                      -- read by the owner, written by the server
                     | failed     -- review: something waits for an answer
   add_sure      boolean          -- add sure matches without asking
   follow_asked  boolean          -- the user was asked which shows to follow
+  email_when_done  boolean       -- an email is asked for, and not sent yet
   counts        jsonb
   created_at, finished_at
 
