@@ -117,6 +117,36 @@ export function readings(row: HistoryRow): Reading[] {
   return found;
 }
 
+const LANGUAGES: [RegExp, string[]][] = [
+  [/^sesong \d/, ["nor"]],
+  [/^sasong \d/, ["swe"]],
+  [/^saeson \d/, ["dan"]],
+  [/^kausi \d/, ["fin"]],
+  [/^staffel \d/, ["deu"]],
+  [/^seizoen \d/, ["nld"]],
+  [/^saison \d/, ["fra"]],
+  [/^stagione \d/, ["ita"]],
+  [/^temporada \d/, ["spa", "por"]],
+];
+
+/**
+ * The languages a history is written in, English aside, as ISO 639-2 codes.
+ * Each costs a lookup per show, so only what the word for "season" gives away.
+ */
+export function languagesOf(rows: HistoryRow[]): string[] {
+  const uses = new Map<string[], number>();
+  for (const row of rows)
+    for (const part of row.title.split(": ")) {
+      const text = normalise(part);
+      const known = LANGUAGES.find(([word]) => word.test(text))?.[1];
+      if (known) uses.set(known, (uses.get(known) ?? 0) + 1);
+    }
+  return [...uses]
+    .sort((a, b) => b[1] - a[1])
+    .flatMap(([codes]) => codes)
+    .slice(0, 2);
+}
+
 export function isTrailer(title: string): boolean {
   return /(?:^|: )(?:official |offisiell )?(?:teaser|trailer)\b/i.test(title);
 }

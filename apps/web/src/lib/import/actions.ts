@@ -15,7 +15,6 @@ import type {
   ImportedWatch,
   ParseReport,
 } from "@stubs/tvtime-import";
-import type { Json } from "@stubs/db";
 import { getMetadataProvider } from "@/lib/metadata/provider";
 import { ensureMovieIngested } from "@/lib/metadata/ingest";
 import { createClient } from "@/lib/supabase/server";
@@ -23,14 +22,12 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { mayCallProvider } from "@/lib/account-limits";
 import { requireWriteAccess } from "@/lib/plan";
 import { kickImportWorker } from "./kick";
+import { releaseImport, reserveImport, type ImportRefused } from "./reserve";
 import {
-  DAY_MS,
   distinctShows,
   MAX_MOVIES,
-  MAX_PER_DAY,
   MAX_SHOWS,
   MAX_WATCHES,
-  preparingCutoff,
   shownStatus,
 } from "./limits";
 import type { ImportCounts, ImportStatus, MovieCandidate } from "./types";
@@ -127,55 +124,6 @@ export interface CommitResult {
   counts: ImportCounts;
 }
 
-/** Said in a result, not thrown: production strips an action's errors. */
-export interface ImportRefused {
-  refused: string;
-}
-
-/**
- * Takes the account's one import slot, or says why it can't (ADR-0028). The
- * unique index on open jobs is what settles two attempts at once.
- */
-async function reserveImport(
-  service: ReturnType<typeof createServiceClient>,
-  userId: string,
-  job: { source: string; counts: Json; reported: Json; report: Json }
-): Promise<{ jobId: number } | ImportRefused> {
-  const { error: expireError } = await service
-    .from("import_jobs")
-    .update({ status: "failed", finished_at: new Date().toISOString() })
-    .eq("user_id", userId)
-    .eq("status", "preparing")
-    .lt("created_at", preparingCutoff());
-  fail("clear an abandoned import", expireError);
-
-  const { count, error: countError } = await service
-    .from("import_jobs")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .gt("created_at", new Date(Date.now() - DAY_MS).toISOString());
-  fail("count the recent imports", countError);
-  if ((count ?? 0) >= MAX_PER_DAY) {
-    return {
-      refused: `You can start ${MAX_PER_DAY} imports a day, and you have. Try again tomorrow.`,
-    };
-  }
-
-  const { data, error } = await service
-    .from("import_jobs")
-    .insert({ user_id: userId, status: "preparing", ...job })
-    .select("id")
-    .single();
-  if (error?.code === "23505") {
-    return {
-      refused:
-        "An import is already in progress — let it finish before starting another.",
-    };
-  }
-  fail("create the import job", error);
-  return { jobId: data!.id };
-}
-
 export async function commitImport(
   rawPayload: ImportPayload,
   report: ParseReport
@@ -215,6 +163,7 @@ export async function commitImport(
 
   // Before anything else is written: from here the account's limits hold.
   const reserved = await reserveImport(service, userId, {
+    kind: "tvtime",
     source: payload.source,
     counts: { ...counts },
     reported: payload.reported,
@@ -319,7 +268,7 @@ export async function commitImport(
     const followRows = follows.flatMap((s) => {
       const sid = seriesId(s.tvdb);
       if (sid === undefined) return [];
-      return [{ user_id: userId, entity_type: "series" as const, entity_id: sid }];
+      return [{ user_id: userId, entity_type: "series" as const, entity_id: sid, import_job_id: jobId }];
     });
     for (let i = 0; i < followRows.length; i += CHUNK) {
       const { error } = await supabase
@@ -342,6 +291,7 @@ export async function commitImport(
           entity_type: "series" as const,
           entity_id: sid,
           score: s.rating!,
+          import_job_id: jobId,
         },
       ];
     });
@@ -361,14 +311,7 @@ export async function commitImport(
       .eq("id", jobId);
     fail("start the import", error);
   } catch (error) {
-    // Let go of the reservation, or the account couldn't try again until it
-    // expires. Everything written so far is safe to write again.
-    const { error: releaseError } = await service
-      .from("import_jobs")
-      .update({ status: "failed", finished_at: new Date().toISOString() })
-      .eq("id", jobId);
-    if (releaseError)
-      console.error(`Import ${jobId} not released: ${releaseError.message}`);
+    await releaseImport(service, jobId);
     throw error;
   }
 
@@ -386,6 +329,8 @@ export async function getImportStatus(): Promise<ImportStatus | null> {
   const { data: job, error } = await supabase
     .from("import_jobs")
     .select("id, source, status, counts, created_at, finished_at")
+    .eq("kind", "tvtime")
+    .neq("status", "undone")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -482,7 +427,7 @@ export async function resolveMovieIntent(
 
   const { data: intent, error } = await supabase
     .from("import_movie_intents")
-    .select("id, watched_at, status")
+    .select("id, job_id, watched_at, status")
     .eq("id", intentId)
     .maybeSingle();
   fail("load the film", error);
@@ -511,6 +456,7 @@ export async function resolveMovieIntent(
       entity_type: "movie",
       entity_id: movieId,
       watched_at: intent.watched_at,
+      import_job_id: intent.job_id,
     },
     { onConflict: "user_id,entity_type,entity_id", ignoreDuplicates: true }
   );

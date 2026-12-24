@@ -22,6 +22,17 @@ export interface ImportCounts {
   failures?: Record<string, number>;
 }
 
+/** Lives in import_jobs.counts for an import from anywhere. How its rows are
+ * doing is counted from import_rows. */
+export interface InboxCounts {
+  /** Rows taken in. */
+  rows: number;
+  /** Rows sent before, and left as they were. */
+  repeats: number;
+  /** Rows deleted because nobody answered in time (import_sweep). */
+  expired?: number;
+}
+
 /** One row of the polled progress/status payload. */
 export interface ImportStatus {
   jobId: number;

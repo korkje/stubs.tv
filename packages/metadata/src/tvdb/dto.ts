@@ -23,6 +23,8 @@ export interface TvdbSearchResult {
   first_air_time?: string;
   /** Language code → title. Where the English name actually lives. */
   translations?: Record<string, string>;
+  aliases?: string[];
+  primary_language?: string;
   /** Language code → synopsis. */
   overviews?: Record<string, string>;
 }

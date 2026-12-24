@@ -4,6 +4,7 @@
 
 export { groupRows } from "./group";
 export { matchGroup } from "./match";
+export { languagesOf } from "./read";
 export { assignRun, runLengths } from "./runs";
 export type {
   Episode,

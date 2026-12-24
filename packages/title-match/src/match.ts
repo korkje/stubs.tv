@@ -454,7 +454,10 @@ export async function matchGroup(
       result.push(match);
       continue;
     }
-    const movie = row.type === "episode" ? null : await matchMovie(row, source);
+    const isEpisode =
+      row.type === "episode" ||
+      readings(row).some((reading) => reading.season !== null);
+    const movie = isEpisode ? null : await matchMovie(row, source);
     if (movie) {
       result.push(match ? { ...movie, sure: false } : movie);
       continue;

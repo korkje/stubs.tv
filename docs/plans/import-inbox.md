@@ -1,7 +1,8 @@
 # Plan: import from anywhere, through an inbox
 
-Status: **decided**, 2026-12-24. The matching (work item 1) is
-built; the rest is not. The decisions are at the end.
+Status: **decided**, 2026-12-24. The matching, the queue and
+its worker (work items 1 and 2) are built, with nothing in the app that uses
+them yet. The decisions are at the end.
 
 ## What it is
 
@@ -106,8 +107,10 @@ titles up. It answers with one of:
 missing one, which is already the rule for TV Time's films.
 
 It runs in the import worker, one show at a time, sharing the clock with other
-imports (ADR-0022). Shows already in our catalogue are tried first. Titles in
-other languages are fetched while matching and not stored.
+imports (ADR-0022). TheTVDB is asked for the names even of shows we hold, since
+we only store English ones. Names in other languages are fetched while
+matching and not stored. Which languages is told by the file's own word for
+"season".
 
 ### The imports page
 
@@ -168,7 +171,11 @@ are already seen.
   a waiting inbox does not block another import.
 - A new `import_rows` holds the rows, what they matched and what the user
   chose. Read by its owner, written by the server only (ADR-0022).
-- `watches` and `follows` get a nullable `import_job_id`, for undo.
+- `watches`, `follows` and `ratings` get a nullable `import_job_id`, for undo.
+  Ratings only for TV Time, whose exports have them. Rating a title again makes
+  the rating the user's own, and undo leaves it. TV Time imports from before
+  this can't be undone.
+- Undoing an import also deletes its rows, so the same file can be sent again.
 - The titles as they were sent are deleted 30 days after an import is finished,
   leaving a fingerprint to recognise repeats. What is still unanswered after 90
   days is deleted too, and the page says so. The import itself stays on the
@@ -180,7 +187,8 @@ are already seen.
 
 As ADR-0028: refused, never cut short. 20,000 rows per import, and five
 imports a day, as now. Matching gets a budget of calls to TheTVDB per run of
-the worker, so one big file can't slow the site for others.
+the worker, so one big file can't slow the site for others: 600. The real file
+took 1,850 and four runs, so about a quarter of an hour.
 
 ### The guide for agents
 
@@ -234,7 +242,9 @@ Each is one pull request. Nothing is linked for users before the fourth.
    held.
 4. **The file**: our CSV and Netflix's, on `/import` beside TV Time. As there,
    seeing what a file contains is free and needs no account. Matching costs
-   lookups, so it needs an account that can write.
+   lookups, so it needs an account that can write. The reader has to skip lines
+   without a title, and say so: the real file has one, and the server refuses
+   them.
 5. **The guide.**
 6. **Look at the use**, then decide on the MCP server.
 
