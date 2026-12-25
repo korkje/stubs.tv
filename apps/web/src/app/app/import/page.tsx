@@ -11,6 +11,7 @@ import { ChevronRightIcon } from "@radix-ui/react-icons";
 import { FadeIn } from "@/components/FadeIn";
 import { HistoryImporter } from "@/components/import/HistoryImporter";
 import { TvTimeImporter } from "@/components/import/TvTimeImporter";
+import { canEmail } from "@/lib/email";
 import { formatDay } from "@/lib/format";
 import { count, number } from "@/lib/import/inbox-text";
 import { sourceName } from "@/lib/import/source-name";
@@ -100,7 +101,7 @@ export default async function ImportsPage() {
                   nothing is counted twice, and what you have marked here keeps
                   its date.
                 </Text>
-                <HistoryImporter mode="app" />
+                <HistoryImporter mode="app" canEmail={canEmail()} />
               </Box>
               <Separator size="4" />
               <Box>
@@ -111,7 +112,7 @@ export default async function ImportsPage() {
                   Its export says exactly which episode each line is, so
                   everything goes straight in.
                 </Text>
-                <TvTimeImporter mode="app" />
+                <TvTimeImporter mode="app" canEmail={canEmail()} />
               </Box>
             </>
           )}

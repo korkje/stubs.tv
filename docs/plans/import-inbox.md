@@ -295,3 +295,5 @@ Each is one pull request. Nothing is linked for users before the fourth.
    service may not allow.
 5. **Is TV Time moved to the inbox too?** No. It works, and its
    episodes match exactly.
+6. **Do we say when it is done?** By email, if the user asks for it when they
+   start the import (ADR-0030).

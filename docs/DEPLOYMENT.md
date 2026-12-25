@@ -45,6 +45,11 @@ with Workers Paid, ADR-0016; migrated from Mailjet 2026-08-29).
    DKIM signatures, and DMARC all pass; deductions only for the default
    invite template, which we don't customize or send).
 
+The Worker sends one kind of email itself, about a finished import, through
+the `EMAIL` binding in `wrangler.jsonc` (ADR-0030). It needs step 1 and no
+credentials. On another domain, change `EMAIL_FROM`, `SITE_URL` and the
+binding's `allowed_sender_addresses` together, or remove them.
+
 ### 1c. Supabase auth configuration (dashboard)
 
 Hosted projects require email verification on signup (unlike local dev,

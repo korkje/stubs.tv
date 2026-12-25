@@ -29,6 +29,7 @@ export async function reserveImport(
     reported?: Json;
     report?: Json;
     add_sure?: boolean;
+    email_when_done: boolean;
   }
 ): Promise<{ jobId: number } | ImportRefused> {
   const { data: expired, error: expireError } = await service

@@ -240,6 +240,7 @@ export type Database = {
           answer_rounds: number
           counts: Json
           created_at: string
+          email_when_done: boolean
           finished_at: string | null
           follow_asked: boolean
           id: number
@@ -255,6 +256,7 @@ export type Database = {
           answer_rounds?: number
           counts?: Json
           created_at?: string
+          email_when_done?: boolean
           finished_at?: string | null
           follow_asked?: boolean
           id?: never
@@ -270,6 +272,7 @@ export type Database = {
           answer_rounds?: number
           counts?: Json
           created_at?: string
+          email_when_done?: boolean
           finished_at?: string | null
           follow_asked?: boolean
           id?: never

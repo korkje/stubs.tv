@@ -56,6 +56,8 @@ export async function startInboxImport(input: {
   rows: SentRow[];
   /** Add what we are sure of without asking. */
   addSure: boolean;
+  /** Send one email when it is done (ADR-0030). */
+  emailMe: boolean;
 }): Promise<InboxStarted | ImportRefused> {
   const { userId } = await requireWriteAccess();
   const source = checkSource(input.source);
@@ -68,6 +70,7 @@ export async function startInboxImport(input: {
     source,
     counts: { ...counts },
     add_sure: input.addSure === true,
+    email_when_done: input.emailMe === true,
   });
   if ("refused" in reserved) return reserved;
   const { jobId } = reserved;

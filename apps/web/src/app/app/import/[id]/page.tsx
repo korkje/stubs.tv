@@ -22,10 +22,17 @@ export default async function ImportPage({
   if (!Number.isSafeInteger(jobId)) notFound();
 
   const supabase = await createClient();
-  const [inbox, { data: profile }] = await Promise.all([
+  const [inbox, { data: profile }, { data: job, error }] = await Promise.all([
     readInbox(supabase, jobId),
     supabase.from("profiles").select("timezone").maybeSingle(),
+    supabase
+      .from("import_jobs")
+      .select("email_when_done")
+      .eq("id", jobId)
+      .maybeSingle(),
   ]);
+  if (error) throw new Error(`Could not load the import: ${error.message}`);
+  const willEmail = job?.email_when_done ?? false;
   const timeZone = profile?.timezone ?? null;
 
   return (
@@ -40,9 +47,17 @@ export default async function ImportPage({
           </Text>
         </Box>
         {inbox ? (
-          <ImportInbox initial={inbox} timeZone={timeZone} />
+          <ImportInbox
+            initial={inbox}
+            timeZone={timeZone}
+            willEmail={willEmail}
+          />
         ) : (
-          <TvTimeImport jobId={jobId} timeZone={timeZone} />
+          <TvTimeImport
+            jobId={jobId}
+            timeZone={timeZone}
+            willEmail={willEmail}
+          />
         )}
       </FadeIn>
     </Container>
@@ -52,9 +67,11 @@ export default async function ImportPage({
 async function TvTimeImport({
   jobId,
   timeZone,
+  willEmail,
 }: {
   jobId: number;
   timeZone: string | null;
+  willEmail: boolean;
 }) {
   const supabase = await createClient();
   const [status, { count: added, error }] = await Promise.all([
@@ -83,7 +100,7 @@ async function TvTimeImport({
           <UndoImport jobId={jobId} added={added!} />
         )}
       </Flex>
-      <ImportProgress initial={status} />
+      <ImportProgress initial={status} willEmail={willEmail} />
       {done && <TvTimeSummary jobId={jobId} />}
     </Flex>
   );

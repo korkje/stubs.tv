@@ -30,6 +30,7 @@ import {
 } from "@/lib/import/history-file";
 import { startInboxImport } from "@/lib/import/inbox-actions";
 import { count, list, number } from "@/lib/import/inbox-text";
+import { EmailWhenDone } from "./EmailWhenDone";
 import { FileField } from "./FileField";
 
 const SKIPPED: Record<SkipReason, string> = {
@@ -46,13 +47,21 @@ const LINES = 5;
  * Netflix's file or a list in our format: read and shown in the browser, free
  * and without an account, and sent to be matched when the user says so.
  */
-export function HistoryImporter({ mode }: { mode: "public" | "app" }) {
+export function HistoryImporter({
+  mode,
+  canEmail = false,
+}: {
+  mode: "public" | "app";
+  /** Whether this instance can send email. */
+  canEmail?: boolean;
+}) {
   const router = useRouter();
   const [text, setText] = useState<string | null>(null);
   const [file, setFile] = useState<HistoryFile | null>(null);
   const [dayFirst, setDayFirst] = useState<boolean | null>(null);
   const [source, setSource] = useState("");
   const [addSure, setAddSure] = useState(false);
+  const [emailMe, setEmailMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
   // A self-hosted instance has its own address.
@@ -110,6 +119,7 @@ export function HistoryImporter({ mode }: { mode: "public" | "app" }) {
           source: from,
           rows: file.rows,
           addSure,
+          emailMe,
         });
         if ("refused" in started) return setError(started.refused);
         router.push(`/app/import/${started.jobId}`);
@@ -277,6 +287,9 @@ export function HistoryImporter({ mode }: { mode: "public" | "app" }) {
                     </span>
                   </Flex>
                 </Text>
+                {canEmail && (
+                  <EmailWhenDone checked={emailMe} onChange={setEmailMe} />
+                )}
                 <Box>
                   <Button
                     size="3"

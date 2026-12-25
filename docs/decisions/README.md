@@ -47,3 +47,4 @@ Template:
 | [0027](0027-no-card-trial.md) | New accounts get a 30-day trial without a card |
 | [0028](0028-limits-per-account.md) | Provider calls and imports are limited per account |
 | [0029](0029-imports-wait-in-an-inbox.md) | Imports from anywhere wait in an inbox |
+| [0030](0030-email-only-when-asked.md) | The app emails only when asked, through its own binding |

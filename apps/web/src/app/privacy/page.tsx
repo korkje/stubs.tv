@@ -97,8 +97,10 @@ export default function PrivacyPage() {
         <Heading size="4">Lawful basis and contact</Heading>
         <Text size="3" color="gray">
           Account data is processed to provide the service you signed up for
-          (contract). Anything optional would be opt-in consent, added to this
-          page first. Questions: privacy@stubs.tv.
+          (contract). One thing is optional and only happens if you ask for it
+          (consent): an email when an import is done. You ask per import, and
+          it says how many titles there were, not which. Anything else optional
+          would be added to this page first. Questions: privacy@stubs.tv.
         </Text>
       </Flex>
     </Container>
